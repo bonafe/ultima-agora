@@ -5,7 +5,7 @@
 //  await provider.load(onProgress)       downloads the model files into the browser cache and starts the engine (idempotent)
 //  provider.start(track, { language, onSegment, onState }) -> { stop() }
 //     onSegment({ text, startedAt, durationMs })     once per utterance, after a pause (Whisper does not stream)
-//     onState('listening' | 'transcribing' | 'behind')
+//     onState('listening' | 'speaking' | 'transcribing' | 'behind')   'speaking' = a voice is being heard right now
 import { Resampler, Segmenter, cleanTranscript, WHISPER_RATE } from './speech.js';
 
 const MAX_BACKLOG = 3;            // utterances waiting for the engine; beyond this the oldest are dropped (a slow CPU must not fall minutes behind)
@@ -105,6 +105,7 @@ export class WhisperProvider {
         };
 
         const segmenter = new Segmenter({
+            onSpeech: speaking => { if (!stopped && !busy) onState(speaking ? 'speaking' : 'listening'); },
             onUtterance: utterance => {
                 queue.push(utterance);
                 if (queue.length > MAX_BACKLOG) { queue.splice(0, queue.length - MAX_BACKLOG); onState('behind'); }

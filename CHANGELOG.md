@@ -2,6 +2,17 @@
 
 Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions may change behavior.
 
+## Unreleased (escuta ao vivo)
+
+### Added
+- **Componente `ultima-whisper` ("Escuta")**: mostra ao vivo o que o Whisper ouve do **seu** microfone (desligado, carregando, esperando o microfone, escutando, **ouvindo você falar**, transcrevendo) e cada trecho entendido com a **marca do destino**: "→ Enviado à chamada" ou "Só aqui (não enviado)". Tem o interruptor da transcrição e "Enviar à chamada" (desmarcado = só local). O que foi ouvido some ao desligar. O Whisper não faz *streaming*: o texto aparece quando a pessoa faz a pausa; enquanto fala, o componente mostra que está ouvindo.
+- A escuta **não exige chamada**: fora dela o app abre o microfone e o texto fica só no aparelho; em chamada segue o microfone dela e o texto é enviado. Sair da chamada, trocar de workspace ou fechar a janela que a ligou desliga a escuta (R-TRANS-1 atualizado). A barra de comandos de voz também passa a funcionar fora de chamada.
+- **Desligar o microfone da chamada não desliga a escuta**: ninguém ouve a pessoa, o Whisper continua com um microfone próprio e o texto fica só no aparelho, até ela religar o microfone da chamada.
+- `Transcriber.entries` (últimos 50 trechos com `destinations`) e o estado `speaking`; o `Segmenter` avisa quando a voz começa e termina (`onSpeech`). Fase 2: marcar também o trecho que virou comando de voz (Laya) como mais um destino.
+
+### Fixed
+- O cabeçalho podia ficar parado em **"Conectando…"** com a conexão já feita: o shell lia o status, montava o chat, a chamada e a voz, e só então passava a escutar as mudanças (o mesmo valia para o título, o papel e quem está presente). Agora escuta antes de montar.
+
 ## Unreleased (documentação e site)
 
 ### Added

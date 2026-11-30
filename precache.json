@@ -1,5 +1,5 @@
 {
- "version": "e9e7a5d16b6be378",
+ "version": "8ffa18244a05c14f",
  "files": [
   "./",
   "adapters/dev/dev_host.js",
@@ -54,6 +54,10 @@
   "components/transcript/ultima-transcript.html",
   "components/transcript/ultima-transcript.js",
   "components/transcript/ultima-transcript.manifest.json",
+  "components/whisper/ultima-whisper.css",
+  "components/whisper/ultima-whisper.html",
+  "components/whisper/ultima-whisper.js",
+  "components/whisper/ultima-whisper.manifest.json",
   "conference/conference_provider.js",
   "conference/mesh/mesh_provider.js",
   "conference/mesh/voice_meter.js",

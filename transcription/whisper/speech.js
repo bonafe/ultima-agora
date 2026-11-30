@@ -40,7 +40,7 @@ const MAX_FRAMES = 1250;                     // 25 s: Whisper takes at most 30 s
 //Voice-activity segmenter. feed(samples at 16 kHz) calls onUtterance({ audio: Float32Array, startedAt, durationMs }) per utterance.
 //`clock` returns the time in ms of the START of the samples being fed (so tests need no real time).
 export class Segmenter {
-    #onUtterance; #now;
+    #onUtterance; #onSpeech; #now;
     #pending = new Float32Array(0);
     #noise = 0.005;
     #pre = [];                               // frames before the start, newest last
@@ -49,7 +49,8 @@ export class Segmenter {
     #startedAt = 0;
     #processed = 0;                          // samples consumed since the beginning
 
-    constructor({ onUtterance, startTime = 0 }) { this.#onUtterance = onUtterance; this.#now = startTime; }
+    //onSpeech(true|false): a voice started / the voice stopped (even when what was said was too short to become an utterance)
+    constructor({ onUtterance, onSpeech = () => {}, startTime = 0 }) { this.#onUtterance = onUtterance; this.#onSpeech = onSpeech; this.#now = startTime; }
 
     feed(samples) {
         const joined = new Float32Array(this.#pending.length + samples.length);
@@ -83,6 +84,7 @@ export class Segmenter {
                 this.#frames = [...this.#pre];
                 this.#startedAt = at - (this.#frames.length - 1) * 20;
                 this.#pre = []; this.#loud = 0; this.#silent = 0; this.#speech = START_FRAMES;
+                this.#onSpeech(true);
             }
             return;
         }
@@ -98,6 +100,7 @@ export class Segmenter {
         this.#frames = null; this.#silent = 0; this.#loud = 0;
         const kept = frames.slice(0, frames.length - Math.max(0, dropTrailing));
         const speech = this.#speech; this.#speech = 0;
+        this.#onSpeech(false);
         if (speech < MIN_SPEECH_FRAMES) return;
         const audio = new Float32Array(kept.length * FRAME);
         kept.forEach((f, i) => audio.set(f, i * FRAME));

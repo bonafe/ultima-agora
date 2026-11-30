@@ -7,6 +7,7 @@ export const CORE_MANIFESTS = [
     './chat/ultima-chat.manifest.json',
     './conference/ultima-conference.manifest.json',
     './transcript/ultima-transcript.manifest.json',
+    './whisper/ultima-whisper.manifest.json',
     './recordings/ultima-recordings.manifest.json',
 ];
 

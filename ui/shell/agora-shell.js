@@ -244,9 +244,6 @@ export class AgoraShell extends ReactiveComponent {
 
         this.#$('#invite').hidden = !this.#host.syncEnabled;       // without a sync server nobody else can open it: no link to give
         showTitle(); applyRole(); showStatus(doc.status); showPeers();
-        await this.#mountChat(workspace);
-        await this.#mountCall(workspace);
-        await this.#mountVoice(workspace);
         this.#cleanup.push(
             doc.onHistory(() => this.#refreshHistory()),
             doc.onChange('meta.title', showTitle),
@@ -265,7 +262,12 @@ export class AgoraShell extends ReactiveComponent {
                 }
             }),
             doc.presence.onPeers(showPeers),
+            () => workspace.transcriber?.disable(),                 // leaving the workspace closes a microphone opened outside a call
         );
+        //Only after subscribing: mounting takes a while, and the sync may finish (or the role arrive) in the meantime
+        await this.#mountChat(workspace);
+        await this.#mountCall(workspace);
+        await this.#mountVoice(workspace);
         await this.#refreshList();
     }
 

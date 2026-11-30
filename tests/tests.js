@@ -1263,7 +1263,7 @@ test('contract: every component of the catalog honours the AgoraComponent contra
     const registry = new ComponentRegistry();
     await registerCoreComponents(registry);
     const manifests = registry.list();
-    for (const name of ['ultima-text', 'ultima-notes', 'ultima-table', 'ultima-graph', 'ultima-chat', 'ultima-conference', 'ultima-transcript', 'ultima-recordings']) assert(manifests.some(m => m.name === name), `the catalog lost ${name}`);
+    for (const name of ['ultima-text', 'ultima-notes', 'ultima-table', 'ultima-graph', 'ultima-chat', 'ultima-conference', 'ultima-transcript', 'ultima-whisper', 'ultima-recordings']) assert(manifests.some(m => m.name === name), `the catalog lost ${name}`);
 
     for (const manifest of manifests) {
         const label = manifest.name;
@@ -1626,6 +1626,31 @@ test('welcome in the shell: the first visit opens it ready (the table feeds the 
     await host.destroy();
 });
 
+test('shell: a status that changes while the chat, call and voice are still mounting reaches the header ("Conectando…" does not stick)', async () => {
+    const host = new DevHost({ dbName: `agora-test-${uuid()}` });
+    const registry = new ComponentRegistry();
+    await registerCoreComponents(registry);
+    const shell = document.createElement('agora-shell');
+    shell.style.cssText = 'display:block;width:1100px;height:600px';
+    const savedHash = location.hash;
+    location.hash = '';
+    document.body.append(shell);
+    assert(await settleOrTimeout(shell.whenLoaded()));
+    let changed = false;
+    host.decisionEndpoint = () => { shell.workspace.doc.status = 'offline'; changed = true; return null; };       // asked in the middle of the mounting
+    try {
+        await shell.init({ host, registry });
+        assert(await untilTrue(() => changed), 'the status changed during the mounting');
+        await wait(50);
+        const text = shell.shadowRoot.querySelector('#status').textContent;
+        assert(text === 'Offline (salvo aqui)', `header shows "${text}"`);
+    } finally {
+        shell.remove();
+        history.replaceState(null, '', location.pathname + savedHash);
+        await host.destroy();
+    }
+});
+
 // ---- settings dialog ----
 
 const fakeHost = (over = {}) => {
@@ -1778,7 +1803,7 @@ test('palette: lists registered components, filters by search and announces addi
     palette.registry = registry;
     await wait(50);
     const items = () => [...palette.rootNode.querySelectorAll('button.item')];
-    assert(items().length === 8);
+    assert(items().length === 9);
     const search = palette.rootNode.querySelector('#search');
     search.value = 'markdown'; search.dispatchEvent(new Event('input'));
     assert(items().length === 1 && items()[0].textContent.startsWith('Notas'));
@@ -2792,6 +2817,16 @@ test('transcription: speech after silence becomes one utterance, with a little b
     assert(segment(cat(tone(0.8), hush(1.2), tone(0.8), hush(1.2))).length === 2, 'a real pause does');
 });
 
+test('transcription: the segmenter says when a voice starts and stops, even for a cough that never becomes an utterance', () => {
+    const events = [];
+    const run = signal => { const segmenter = new Segmenter({ onUtterance: () => {}, onSpeech: on => events.push(on) }); for (let i = 0; i < signal.length; i += 1234) segmenter.feed(signal.subarray(i, i + 1234)); segmenter.flush(); };
+    run(cat(hush(1), tone(1.2), hush(1.5)));
+    assert(events.join() === 'true,false', `speech: ${events}`);
+    events.length = 0;
+    run(cat(hush(1), tone(0.3), hush(2)));
+    assert(events.join() === 'true,false', `a cough still lights the "speaking" indicator and then turns it off: ${events}`);
+});
+
 test('transcription: speech without a pause is cut at 25 s (Whisper takes 30 s at most) and the rest follows', () => {
     const found = segment(cat(hush(0.5), tone(40), hush(1.5)));
     assert(found.length === 2 && found.every(u => u.durationMs <= 25100), found.map(u => u.durationMs).join());
@@ -2850,35 +2885,114 @@ const fakeCall = () => {
 };
 const memoryStorage = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 
-test('transcriber: never starts by itself; needs the call; follows the microphone; what is said goes to the transcript; leaving the call turns it off', async () => {
+test('transcriber: never starts by itself; in a call it follows the call microphone; what is said goes to the transcript; leaving the call turns it off', async () => {
+    const { room, engine } = fakeCall();
+    const sent = [];
+    const client = new TranscriptClient({ me: { id: 'me', name: 'Eu' }, send: r => { sent.push(r); return true; } });
+    const mic = fakeMic();
+    const transcriber = new Transcriber({ engine, client, room, storage: memoryStorage(), openMicrophone: mic.open });
+    assert(transcriber.state === 'off' && engine.loads === 0 && !room.transcribing, 'nothing happens until the person asks');
+
+    const pending = transcriber.enable();
+    assert(transcriber.state === 'loading' && room.transcribing, 'the others are told right away');
+    await pending;
+    assert(await untilTrue(() => transcriber.state === 'listening') && engine.sessions[0].track === mic.opened[0], 'call microphone off: it listens with its own');
+    engine.sessions[0].options.onSegment({ text: 'pensando alto', startedAt: 1 });
+    assert(sent.length === 0 && !transcriber.callMicOn && transcriber.entries[0].destinations.length === 0, 'muted in the call: nothing is sent');
+
+    room.localAudioTrack = { id: 'mic1' }; room.changed();
+    assert(transcriber.state === 'listening' && engine.sessions.length === 2 && engine.sessions[1].track.id === 'mic1' && mic.opened[0].stopped, 'unmuted: the call microphone, and ours is closed');
+    engine.sessions[0].options.onSegment({ text: 'fim do que eu disse mudo', startedAt: 2 });
+    assert(sent.length === 0, 'the last words said while muted are never sent');
+    engine.sessions[1].options.onSegment({ text: 'bom dia a todos', startedAt: 5 });
+    assert(sent.some(r => r.type === 'send' && r.body === 'bom dia a todos'), 'the segment goes to the transcript');
+
+    room.localAudioTrack = null; room.changed();
+    assert(engine.sessions[1].stopped, 'mute: the session on the call microphone stops');
+    assert(await untilTrue(() => engine.sessions.length === 3) && engine.sessions[2].track === mic.opened[1] && transcriber.state === 'listening', 'and it goes on, locally');
+    room.localAudioTrack = { id: 'mic2' }; room.changed();
+    assert(engine.sessions.length === 4 && engine.sessions[3].track.id === 'mic2' && mic.opened[1].stopped, 'mic on again');
+
+    room.joined = false; room.changed();
+    assert(transcriber.state === 'off' && !room.transcribing && engine.sessions[3].stopped, 'leaving the call turns it off for everyone to see');
+    transcriber.destroy();
+});
+
+const fakeMic = () => { const mic = { opened: [], open: async () => { const track = { id: `own${mic.opened.length}`, stopped: false, stop() { this.stopped = true; } }; mic.opened.push(track); return track; } }; return mic; };
+
+test('transcriber: outside a call it opens the microphone itself and nothing leaves the device; joining sends from the call microphone; leaving turns it off', async () => {
+    const { room, engine } = fakeCall();
+    room.joined = false;
+    const sent = [], mic = fakeMic();
+    const client = new TranscriptClient({ me: { id: 'me', name: 'Eu' }, send: r => { sent.push(r); return true; } });
+    const transcriber = new Transcriber({ engine, client, room, storage: memoryStorage(), openMicrophone: mic.open });
+    assert(mic.opened.length === 0, 'the microphone is not touched until the person asks');
+    await transcriber.enable();
+    assert(await untilTrue(() => transcriber.state === 'listening'), `listening without a call (${transcriber.state}: ${transcriber.error})`);
+    assert(engine.sessions[0].track === mic.opened[0] && !room.transcribing);
+    const local = engine.sessions[0].options;
+    local.onSegment({ text: 'só aqui', startedAt: 1, durationMs: 500 });
+    assert(sent.length === 0 && transcriber.entries[0].destinations.length === 0, 'outside a call nothing is sent');
+
+    room.joined = true; room.changed();
+    assert(!mic.opened[0].stopped && engine.sessions.length === 1 && room.transcribing && transcriber.state === 'listening', 'joined with the call microphone off: goes on locally');
+    room.localAudioTrack = { id: 'call-mic' }; room.changed();
+    assert(mic.opened[0].stopped && engine.sessions[0].stopped, 'call microphone on: ours is closed');
+    local.onSegment({ text: 'dito antes de entrar', startedAt: 2, durationMs: 500 });
+    assert(sent.length === 0, 'the last words said outside the call never go into it');
+    engine.sessions[1].options.onSegment({ text: 'na chamada', startedAt: 3, durationMs: 500 });
+    assert(sent.length === 1 && sent[0].body === 'na chamada' && transcriber.entries.at(-1).destinations.join() === 'call');
+
+    room.joined = false; room.changed();
+    assert(!transcriber.enabled && mic.opened.length === 1, 'leaving turns it off, and the microphone is not reopened');
+    transcriber.destroy();
+});
+
+test('transcriber: turning it off closes its microphone, even one that opens late; a refused microphone is explained', async () => {
+    const { room, engine } = fakeCall();
+    room.joined = false;
+    const client = new TranscriptClient({ me: { id: 'me', name: 'Eu' }, send: () => true });
+    let give;
+    const transcriber = new Transcriber({ engine, client, room, storage: memoryStorage(), openMicrophone: () => new Promise(resolve => { give = resolve; }) });
+    await transcriber.enable();
+    transcriber.disable();
+    const late = { stopped: false, stop() { this.stopped = true; } };
+    give(late);
+    assert(await untilTrue(() => late.stopped) && engine.sessions.length === 0, 'nobody listens to it');
+    transcriber.destroy();
+
+    const refused = new Transcriber({ engine, client, room, storage: memoryStorage(), openMicrophone: async () => { throw new Error('NotAllowedError'); } });
+    await refused.enable();
+    assert(await untilTrue(() => refused.state === 'error') && !refused.enabled && /microfone/.test(refused.error), refused.error);
+    refused.destroy();
+
+    room.joined = true;
+    let asked = 0;
+    const muted = new Transcriber({ engine, client, room, storage: memoryStorage(), openMicrophone: async () => { asked++; throw new Error('NotAllowedError'); } });
+    await muted.enable();
+    await wait(20); room.changed(); room.changed(); await wait(20);
+    assert(muted.enabled && muted.state === 'waiting' && /microfone/.test(muted.error) && asked === 1, `in a call it stays on for the call microphone, and does not keep asking (${asked})`);
+    muted.destroy();
+});
+
+test('transcriber: it lists what it heard with where each text went, and forgets it when turned off', async () => {
     const { room, engine } = fakeCall();
     const sent = [];
     const client = new TranscriptClient({ me: { id: 'me', name: 'Eu' }, send: r => { sent.push(r); return true; } });
     const transcriber = new Transcriber({ engine, client, room, storage: memoryStorage() });
-    assert(transcriber.state === 'off' && engine.loads === 0 && !room.transcribing, 'nothing happens until the person asks');
-
-    room.joined = false;
+    room.localAudioTrack = { id: 'mic' };
     await transcriber.enable();
-    assert(transcriber.state === 'off' && /chamada/.test(transcriber.error) && engine.loads === 0, 'outside the call: refused with a reason');
-
-    room.joined = true;
-    const pending = transcriber.enable();
-    assert(transcriber.state === 'loading' && room.transcribing, 'the others are told right away');
-    await pending;
-    assert(transcriber.state === 'waiting' && engine.sessions.length === 0, 'microphone off: waits, listens to nothing');
-
-    room.localAudioTrack = { id: 'mic1' }; room.changed();
-    assert(transcriber.state === 'listening' && engine.sessions.length === 1 && engine.sessions[0].track.id === 'mic1');
-    engine.sessions[0].options.onSegment({ text: 'bom dia a todos', startedAt: 5 });
-    assert(sent.some(r => r.type === 'send' && r.body === 'bom dia a todos'), 'the segment goes to the transcript');
-
-    room.localAudioTrack = null; room.changed();
-    assert(engine.sessions[0].stopped && transcriber.state === 'waiting', 'mic off: the session stops');
-    room.localAudioTrack = { id: 'mic2' }; room.changed();
-    assert(engine.sessions.length === 2 && transcriber.state === 'listening', 'mic on again: a new session');
-
-    room.joined = false; room.changed();
-    assert(transcriber.state === 'off' && !room.transcribing && engine.sessions[1].stopped, 'leaving the call turns it off for everyone to see');
+    const options = engine.sessions[0].options;
+    options.onState('speaking');
+    assert(transcriber.state === 'speaking', 'a voice is being heard');
+    options.onSegment({ text: 'primeira', startedAt: 1, durationMs: 500 });
+    transcriber.setSendToLog(false);
+    options.onSegment({ text: 'segunda', startedAt: 2, durationMs: 500 });
+    const [first, second] = transcriber.entries;
+    assert(first.text === 'primeira' && first.destinations.join() === 'call', 'sent to the call');
+    assert(second.text === 'segunda' && second.destinations.length === 0 && sent.length === 1, 'local only: marked as staying here, and really not sent');
+    transcriber.disable();
+    assert(transcriber.entries.length === 0, 'turned off: what was heard is forgotten');
     transcriber.destroy();
 });
 
@@ -2970,6 +3084,46 @@ test('conference component: the transcription switch drives the transcriber; cap
 
     conference.dispose(); list.dispose(); conference.remove(); list.remove();
     ana.room.destroy(); bia.room.destroy();
+});
+
+test('whisper component: shows the state live, each heard text with its destination, and the switch is the person\'s', async () => {
+    const registry = new ComponentRegistry();
+    await registerCoreComponents(registry);
+    await registry.load('ultima-whisper');
+    const { room, engine } = fakeCall();
+    room.localAudioTrack = { id: 'mic' };
+    const client = new TranscriptClient({ me: { id: 'me', name: 'Eu' }, send: () => true });
+    const transcriber = new Transcriber({ engine, client, room, storage: memoryStorage() });
+    const errors = [], consoleError = console.error;
+    console.error = (...args) => { errors.push(args.join(' ')); consoleError(...args); };
+    const element = document.createElement('ultima-whisper');
+    element.attach({ instanceId: 'w', manifest: registry.getManifest('ultima-whisper'), config: {}, services: { transcript: client, transcriber } });
+    document.body.append(element);
+    await element.whenLoaded();
+    const $ = selector => element.rootNode.querySelector(selector);
+    assert(element.getAttribute('data-listening') === 'off' && $('#toggle').textContent === 'Ligar escuta' && !transcriber.enabled, 'off until the person asks');
+
+    $('#toggle').click();
+    assert(await untilTrue(() => transcriber.state === 'listening'), 'the button turns the transcriber on');
+    assert(element.getAttribute('data-listening') === 'listening' && /Escutando/.test($('#state').textContent));
+    engine.sessions[0].options.onState('speaking');
+    assert(/falar/.test($('#state').textContent), 'live: a voice is being heard');
+
+    engine.sessions[0].options.onSegment({ text: 'vamos ver a <b>tabela</b>', startedAt: Date.now(), durationMs: 900 });
+    let entry = $('.entry');
+    assert(entry.classList.contains('out') && /chamada/.test(entry.querySelector('.tag').textContent), 'marked as sent to the call');
+    assert(entry.querySelector('p').textContent === 'vamos ver a <b>tabela</b>' && !entry.querySelector('b'), 'shown as text, never markup');
+
+    $('#send').checked = false; $('#send').dispatchEvent(new Event('change'));
+    engine.sessions[0].options.onSegment({ text: 'só para mim', startedAt: Date.now(), durationMs: 500 });
+    entry = element.rootNode.querySelectorAll('.entry')[1];
+    assert(!entry.classList.contains('out') && /Só aqui/.test(entry.querySelector('.tag').textContent), 'marked as staying on this device');
+
+    $('#toggle').click();
+    assert(!transcriber.enabled && !$('.entry') && element.getAttribute('data-listening') === 'off', 'off: the list is cleared');
+    element.dispose(); element.remove(); transcriber.destroy();
+    console.error = consoleError;
+    assert(!errors.length, `the component logged errors (data-state is reserved by ReactiveComponent): ${errors[0]}`);
 });
 
 //The real thing, end to end: a recorded voice goes through the microphone path (audio worklet, resampling, voice detection),

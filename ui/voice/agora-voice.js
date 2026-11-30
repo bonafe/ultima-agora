@@ -5,7 +5,7 @@ import { ReactiveComponent } from '../../vendor/ultima/reactive_component.js';
 import { h } from '../dom.js';
 
 const NO_UNDO = new Set(['undo', 'redo', 'describe', 'help', 'focus', 'stop-transcribing']);
-const TRANSCRIBER_TEXT = { loading: 'carregando o reconhecimento de voz…', waiting: 'ligue o microfone na chamada', listening: 'escutando', transcribing: 'processando a fala…' };
+const TRANSCRIBER_TEXT = { loading: 'carregando o reconhecimento de voz…', waiting: 'ligue o microfone na chamada', listening: 'escutando', speaking: 'ouvindo você', transcribing: 'processando a fala…' };
 
 export class AgoraVoice extends ReactiveComponent {
     #workspace = null;
@@ -75,7 +75,7 @@ export class AgoraVoice extends ReactiveComponent {
             return;
         }
         transcriber.setSendToLog(!this.#$('#only-commands').checked);
-        if (!transcriber.enabled) {                               // the same switch as "Transcrever minha fala": the person is in the call and asks for it
+        if (!transcriber.enabled) {                               // the same switch as "Transcrever minha fala" and the Escuta window
             await transcriber.enable();
             this.#startedTranscriber = transcriber.enabled;
             if (!transcriber.enabled) { this.#show({ type: 'failed', message: transcriber.error ?? 'Não foi possível ligar o reconhecimento de voz.' }); this.#paint(); return; }
@@ -96,7 +96,7 @@ export class AgoraVoice extends ReactiveComponent {
         if (!transcriber) state = 'Voz indisponível aqui; digite os comandos.';
         else if (!transcriber.supported) state = `${transcriber.unsupportedReason ?? 'Este navegador não consegue transcrever.'} Digite os comandos.`;
         else if (listening) state = `Diga "Ágora, …" — ${TRANSCRIBER_TEXT[transcriber.state] ?? transcriber.state}`;
-        else state = this.#workspace?.conference?.joined === false ? 'Entre na chamada para usar a voz.' : 'Desligado.';
+        else state = 'Desligado.';
         this.#$('#state').textContent = state;
         this.#$('#text').disabled = !this.#service;
     }

@@ -1,0 +1,26 @@
+:host { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; color: var(--agora-text, inherit); }
+[hidden] { display: none !important; }
+#status { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; border-bottom: 1px solid var(--agora-border, #ccc); font-size: .9rem; }
+#dot { width: .7rem; height: .7rem; border-radius: 50%; background: #8888; flex: none; }
+:host([data-listening="listening"]) #dot { background: #2e9d57; }
+:host([data-listening="speaking"]) #dot { background: #d33; animation: pulse 1s ease-in-out infinite; }
+:host([data-listening="transcribing"]) #dot, :host([data-listening="loading"]) #dot { background: #e0a800; animation: pulse 1s ease-in-out infinite; }
+:host([data-listening="error"]) #dot { background: #d33; }
+@keyframes pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { #dot { animation: none !important; } }
+#notice { padding: .45rem .75rem; font-size: .82rem; border-bottom: 1px solid var(--agora-border, #ccc); background: color-mix(in srgb, #e0a800 14%, transparent); }
+#bar { display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; padding: .4rem .75rem; border-bottom: 1px solid var(--agora-border, #ccc); font-size: .85rem; }
+#bar button { font: inherit; font-size: .82rem; padding: .3rem .8rem; border: 1px solid var(--agora-accent, #2a6df4); border-radius: .3rem; background: transparent; color: inherit; cursor: pointer; }
+#bar button[aria-pressed="true"] { background: color-mix(in srgb, var(--agora-accent, #2a6df4) 18%, transparent); }
+#where { margin: 0; padding: .35rem .75rem; font-size: .78rem; opacity: .8; border-bottom: 1px solid var(--agora-border, #ccc); }
+#log { flex: 1; overflow: auto; padding: .6rem .75rem; }
+.empty { opacity: .6; text-align: center; margin-top: 1.5rem; line-height: 1.5; }
+.entry { margin: 0 0 .6rem; padding-left: .6rem; border-left: 3px solid #8886; line-height: 1.4; overflow-wrap: anywhere; }
+.entry.out { border-left-color: var(--agora-accent, #2a6df4); }
+.entry header { display: flex; gap: .5rem; align-items: baseline; font-size: .76rem; opacity: .85; }
+.entry p { margin: .1rem 0 0; }
+.tag { font-weight: 700; }
+.entry.out .tag { color: var(--agora-accent, #2a6df4); }
+:focus-visible { outline: 2px solid var(--agora-accent, #2a6df4); outline-offset: 1px; }
+:disabled { opacity: .5; cursor: default; }
+@media (pointer: coarse) { button { min-height: 2.75rem; } }

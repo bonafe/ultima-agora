@@ -1,0 +1,10 @@
+{
+  "name": "ultima-whisper",
+  "tag": "ultima-whisper",
+  "title": "Escuta (Whisper)",
+  "version": "1.0.0",
+  "category": "collaboration",
+  "description": "O que o Whisper ouve do seu microfone, ao vivo, e para onde cada trecho foi: enviado à chamada ou só aqui. O áudio fica no seu aparelho; só o texto sai.",
+  "module": "./ultima-whisper.js",
+  "capabilities": ["transcript", "resizable"]
+}

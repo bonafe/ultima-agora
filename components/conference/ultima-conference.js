@@ -4,7 +4,7 @@ import { LANGUAGES } from '../../transcription/transcriber.js';
 import { createTile, paintTile } from './tile.js';
 
 const T_STATUS = {
-    waiting: 'Ligue o microfone para ser transcrito.',
+    waiting: 'Esperando o microfone…',
     listening: 'Transcrevendo a sua fala (no seu dispositivo; só o texto vai para o workspace).',
     transcribing: 'Transcrevendo…',
 };
@@ -162,7 +162,9 @@ export default class UltimaConference extends AgoraComponent {
         const language = this.rootNode.querySelector('#language');
         if (language.value !== transcriber.language) language.value = transcriber.language;
         const text = transcriber.state === 'loading' ? `Carregando o modelo de transcrição… ${Math.round(transcriber.progress * 100)}% (só na primeira vez).`
-            : transcriber.error ?? (!transcriber.supported ? transcriber.unsupportedReason : !transcriber.canWrite ? 'Seu papel não permite transcrever.' : T_STATUS[transcriber.state] ?? '');
+            : transcriber.error ?? (!transcriber.supported ? transcriber.unsupportedReason : !transcriber.canWrite ? 'Seu papel não permite transcrever.'
+            : transcriber.enabled && !transcriber.callMicOn && transcriber.state !== 'waiting' ? 'Microfone da chamada desligado: transcrevendo só no seu dispositivo, nada é enviado.'
+            : T_STATUS[transcriber.state] ?? '');
         this.rootNode.querySelector('#t-status').textContent = text;
     }
 

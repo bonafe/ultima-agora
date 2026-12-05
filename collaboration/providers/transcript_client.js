@@ -9,7 +9,7 @@ import { uuid } from '../../core/ids.js';
 const OUTBOX_MAX = 100;                 // an hour offline of continuous talk would otherwise grow without limit
 
 export class TranscriptClient {
-    #me; #send; #canWrite; #captionMs; #now;
+    #me; #send; #canWrite; #captionMs; #now; #session;
     #segments = [];                     // confirmed by the server, ordered by seq
     #outbox = [];                       // { clientId, body, startedAt, language, durationMs, createdAt }
     #received = new Map();              // segment id -> local time it arrived (captions fade by it)
@@ -18,12 +18,15 @@ export class TranscriptClient {
     #timer = null;
     lastError = null;
 
-    constructor({ me, send = () => false, canWrite = () => true, available = () => true, captionMs = 8000, now = () => Date.now() }) {
+    constructor({ me, send = () => false, canWrite = () => true, available = () => true, captionMs = 8000, now = () => Date.now(), session = () => null }) {
+        this.#session = session;
         this.#me = me; this.#send = send; this.#canWrite = canWrite; this.available = available;
         this.#captionMs = captionMs; this.#now = now;
     }
 
     get me() { return this.#me; }
+    //The call going on now, as the server names it (segments carry it); null outside a call
+    get sessionId() { return this.#session(); }
     get canWrite() { return this.#canWrite(); }
     get hasMore() { return this.#hasMore; }
     get pending() { return this.#outbox.length; }

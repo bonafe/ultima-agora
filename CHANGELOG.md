@@ -2,6 +2,12 @@
 
 Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions may change behavior.
 
+## Unreleased (janelas só minhas e pessoa como componente)
+
+### Added
+- **Clique no vídeo de alguém** na chamada para abrir a pessoa em uma janela: vídeo maior (ou o avatar) e o que ela disse nesta chamada.
+- **Janelas "só você vê"**: não entram no workspace compartilhado, são lembradas neste aparelho e podem virar compartilhadas ("Mostrar para todos"). Pessoa, Escuta e Transcrição podem também sair do compartilhado ("Deixar só para mim", no menu da aba).
+
 ## Unreleased (sua câmera e seu microfone, só para você)
 
 ### Added

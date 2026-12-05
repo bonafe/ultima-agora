@@ -20,3 +20,15 @@
 .avatar span { width: 2em; height: 2em; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .16); transition: box-shadow .09s linear; }
 .avatar.voiced span { box-shadow: 0 0 0 calc(3px + var(--voice) * .45em) rgba(86, 214, 122, .75); }
 @media (prefers-reduced-motion: reduce) { .avatar span { transition: none; } .avatar.voiced span { box-shadow: 0 0 0 3px #56d67a; } }
+
+/* the person as a window of its own: picture on top, what they said below */
+:host([data-history]) { display: flex; flex-direction: column; }
+:host([data-history]) #slot { flex: 0 0 55%; height: auto; min-height: 8rem; }
+#history { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--agora-surface, #fff); color: var(--agora-text, #1c1f24); }
+#history h3 { margin: 0; padding: .3rem .6rem; font-size: .8rem; border-bottom: 1px solid #8886; }
+#said { flex: 1; overflow: auto; padding: .2rem .6rem; font-size: .85rem; line-height: 1.4; overflow-wrap: anywhere; }
+#said p { margin: .35rem 0; }
+#said time { opacity: .6; font-size: .75rem; }
+#said .empty { opacity: .65; }
+.tile .open { position: absolute; inset: 0; z-index: 1; width: 100%; background: transparent; border: 0; cursor: zoom-in; }
+.tile .open:focus-visible { outline: 2px solid #8ab4ff; outline-offset: -3px; }

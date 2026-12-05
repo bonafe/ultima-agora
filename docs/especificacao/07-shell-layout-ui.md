@@ -72,6 +72,10 @@ LayoutEngine
 - **R-LAY-14.** No compacto: janelas flutuantes aparecem na lista (voltam a flutuar quando a caixa alarga); **usar e compor leve**: abrir, ler, escrever, adicionar (a paleta vira folha), renomear e fechar; **dividir e acoplar ficam para caixas largas**. Quem só pode ler não renomeia, fecha nem adiciona.
 - **R-LAY-15.** Uma janela escondida que **recebe valor pelo barramento** (a tabela mudou o que o grafo mostra) ganha um ponto na barra, apagado quando é vista; só janelas já vistas pelo menos uma vez recebem o ponto.
 - **R-LAY-16.** O shell, também pela largura da própria caixa: o cabeçalho mostra só o essencial e o resto fica atrás de "⋯"; paleta, inspetor e chat viram **folhas de baixo, uma por vez**, com um fundo que fecha; adicionar um componente fecha a folha. A **chamada** vira tela cheia ou, minimizada, uma **mini-barra** (quem fala, microfone, câmera, sair) acima da barra de janelas: o áudio não para ao trocar de janela.
+- **R-LAY-17. Só meu e compartilhado.** Um componente que apenas **mostra** algo (`ultima-call-person`, `ultima-whisper`, `ultima-transcript`) pode estar **no documento** (todos veem; mexer muda a tela de todos) ou ser **só meu** (janela pessoal, R-LAY-12): não entra no documento e ninguém mais sabe dela. A janela só minha diz "só você vê".
+- **R-LAY-18.** Passar de um para o outro é explícito: "Mostrar para todos" (exige poder compor) e, no menu da aba, "Deixar só para mim", que avisa que sai da tela dos outros.
+- **R-LAY-19.** As janelas só minhas são guardadas **neste aparelho**, por workspace e por pessoa, e voltam na próxima visita. Não sincronizam entre aparelhos. Componentes com conteúdo próprio (notas, texto) ficam fora até decidir onde guardar esse conteúdo.
+- **R-LAY-20. Pessoa como componente.** Clicar na imagem de alguém da chamada abre, só para mim, a janela daquela pessoa: vídeo maior (ou o avatar, com a câmera desligada) e o que **ela** disse **nesta chamada**. A pessoa é identificada pelo usuário, não pela conexão, e a janela sobrevive a reconexões.
 
 ## 7.4 Inspetor
 

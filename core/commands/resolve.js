@@ -23,7 +23,7 @@ const TYPE_WORDS = {
 export function resolveType(registry, phrase) {
     const wanted = content(phrase).map(singular);
     if (!wanted.length) return [];
-    const scored = registry.list().map(manifest => {
+    const scored = registry.list().filter(m => m.palette !== false).map(manifest => {
         const names = [...content(manifest.title), ...content(manifest.name.replace(/^ultima-/, '')), ...(TYPE_WORDS[manifest.name] ?? []), ...(manifest.aliases ?? []).flatMap(content)].map(singular);
         const hits = wanted.filter(word => names.includes(word)).length;
         return { manifest, hits };

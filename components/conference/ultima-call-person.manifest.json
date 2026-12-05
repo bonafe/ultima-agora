@@ -2,12 +2,16 @@
   "name": "ultima-call-person",
   "tag": "ultima-call-person",
   "title": "Pessoa na chamada",
+  "palette": false,
   "version": "1.0.0",
   "category": "collaboration",
-  "description": "A imagem de uma pessoa da chamada, como janela própria. Usada pela janela da chamada; não aparece na paleta.",
+  "description": "A imagem de uma pessoa da chamada e, se pedido, o que ela disse. Abre ao clicar no vídeo; não aparece na paleta.",
   "module": "./ultima-call-person.js",
   "capabilities": ["conference", "transcript", "resizable"],
   "config": {
-    "clientId": { "type": "string", "default": "", "title": "Pessoa (conexão)" }
+    "clientId": { "type": "string", "default": "", "title": "Pessoa (conexão)" },
+    "userId": { "type": "string", "default": "", "title": "Pessoa" },
+    "name": { "type": "string", "default": "", "title": "Nome" },
+    "history": { "type": "boolean", "default": false, "title": "Mostrar o que disse" }
   }
 }

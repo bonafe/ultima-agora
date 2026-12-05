@@ -2,6 +2,7 @@
 //Everything it knows about the outside world comes from the host (identity, catalog, store) and the registry.
 import { audioLevelsOf, paintVoice } from '../../conference/audio_levels.js';
 import { createSelfView, SELF_VIEW_CSS } from '../call/self_view.js';
+import { PrivateWindows } from '../mine/private_windows.js';
 import { ReactiveComponent } from '../../vendor/ultima/reactive_component.js';
 import { Workspace } from '../../core/workspace/workspace.js';
 import { applyTemplate } from '../../core/workspace/templates.js';
@@ -49,6 +50,7 @@ export class AgoraShell extends ReactiveComponent {
     #touchTimer = null;
     #chatElement = null;
     #callElement = null;
+    #mine = null;                           // the "only mine" windows of this workspace (R-LAY-17)
     #selfChip = null;                       // kept between repaints: moving a <video> would pause it
     #selfViews = [];                        // my camera and microphone, in my circle and in the mini-bar
     #callRoom = null;
@@ -149,6 +151,8 @@ export class AgoraShell extends ReactiveComponent {
                 this.notify(`Não foi possível adicionar o componente: ${error.message}`);
             }
         });
+        this.rootNode.addEventListener('open-person', event => this.#openPerson(event));
+        this.rootNode.addEventListener('make-private', event => this.#mine?.privatize(event.detail.id).catch(error => this.notify(error.message, 'warning')));
         this.rootNode.addEventListener('personal-change', event => { if (event.detail.id === CALL_WINDOW) this.#$('#call-toggle').setAttribute('aria-pressed', String(event.detail.shown)); });
         this.rootNode.addEventListener('view-notice', event => this.notify(event.detail.message, 'warning'));
         this.rootNode.addEventListener('instance-selected', event => { this.#$('agora-inspector').selectedId = event.detail.id; });
@@ -272,6 +276,11 @@ export class AgoraShell extends ReactiveComponent {
         await this.#mountChat(workspace);
         await this.#mountCall(workspace);
         await this.#mountVoice(workspace);
+        const mine = this.#mine = new PrivateWindows({ view: this.#$('agora-workspace'), park: this.#$('#call-pane-mine'), workspace, registry: this.#registry, compact: () => this.#compact });
+        const remember = () => mine.save();                                       // where they were docked
+        addEventListener('pagehide', remember);
+        this.#cleanup.push(() => { removeEventListener('pagehide', remember); mine.destroy(); });
+        await mine.restore();
         await this.#refreshList();
     }
 
@@ -337,6 +346,7 @@ export class AgoraShell extends ReactiveComponent {
 
         const element = document.createElement('agora-call');
         pane.append(element);
+        element.addEventListener('open-person', event => this.#openPerson(event));       // also when the call is in another window
         await element.init({ parent: workspace, registry: this.#registry });
         this.#callElement = element;
         this.#callRoom = room;
@@ -378,6 +388,16 @@ export class AgoraShell extends ReactiveComponent {
         if (was === null) return;
         view.hidePersonal(CALL_WINDOW);
         if (was && this.#callElement) view.showPersonal(CALL_WINDOW, { title: 'Chamada', element: this.#callElement, park: this.#$('#call-pane') });
+    }
+
+    //Clicking someone's picture opens that person as a window only I see (R-LAY-20)
+    #openPerson(event) {
+        event.stopPropagation();
+        const { userId, name, clientId = '' } = event.detail;
+        if (!this.#mine || !userId) return;
+        if (this.#callFull) this.#minimizeCall();
+        this.#mine.open('ultima-call-person', { userId, clientId, name, history: true }, name)
+            .catch(error => this.notify(`Não foi possível abrir ${name}: ${error.message}`, 'warning'));
     }
 
     #toggleCall() {

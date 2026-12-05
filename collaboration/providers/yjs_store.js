@@ -77,6 +77,7 @@ export class YjsStateStore {
             //text goes to the workspace's transcript log, outside the document like the chat.
             doc.transcript = new TranscriptClient({
                 me,
+                session: () => doc.call?.sessionId ?? null,
                 send: request => provider?.sendTranscript(request) ?? false,
                 canWrite: () => doc.role !== 'viewer',
                 available: () => this.#sync !== null,

@@ -37,7 +37,7 @@ export class AgoraPalette extends ReactiveComponent {
         if (!this.loaded || !this.#registry) return;
         const term = this.rootNode.querySelector('#search').value;
         const list = this.rootNode.querySelector('#list');
-        const manifests = this.#registry.list({ search: term });
+        const manifests = this.#registry.list({ search: term }).filter(m => m.palette !== false);       // opened by other means
         const byCategory = Map.groupBy(manifests, m => m.category ?? 'other');
 
         list.replaceChildren(...(manifests.length ? [...byCategory].flatMap(([category, items]) => [

@@ -1,0 +1,6 @@
+.private-window { display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box; border: 2px dashed #7c5cd6; }
+.private-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem; padding: .2rem .5rem; background: #5b3fb8; color: #fff; font-size: .78rem; }
+.private-bar button { font: inherit; background: transparent; color: #fff; border: 1px solid #fff9; border-radius: .3rem; padding: .1rem .5rem; cursor: pointer; }
+.private-bar button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.private-window > :last-child { flex: 1; min-height: 0; overflow: auto; }
+@media (pointer: coarse) { .private-bar button { min-height: 2.75rem; } }

@@ -1,5 +1,5 @@
 {
- "version": "c37664a627e40917",
+ "version": "4c5732883c6cb061",
  "files": [
   "./",
   "adapters/dev/dev_host.js",
@@ -103,6 +103,8 @@
   "ui/invite/agora-invite.css",
   "ui/invite/agora-invite.html",
   "ui/invite/agora-invite.js",
+  "ui/mine/private_windows.css",
+  "ui/mine/private_windows.js",
   "ui/palette/agora-palette.css",
   "ui/palette/agora-palette.html",
   "ui/palette/agora-palette.js",

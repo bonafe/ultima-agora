@@ -4,6 +4,7 @@
 //instance elements. Config changes go straight to the element, and content changes (notes text) never
 //repaint: moving a focused textarea would blur it. Which tab is active, and which instance is selected,
 //are per-user view state and stay out of the document (R-LAY-5).
+import { PRIVATE_TYPES } from '../mine/private_windows.js';
 import { ReactiveComponent } from '../../vendor/ultima/reactive_component.js';
 import { h } from '../dom.js';
 import { COMPONENT_MIME } from '../palette/agora-palette.js';
@@ -292,7 +293,7 @@ export class AgoraWorkspaceView extends ReactiveComponent {
             onDblclick: event => { if (!event.target.closest('.close')) this.float(record.id); },
         },
             h('button', { class: 'label', type: 'button', role: 'tab', 'aria-selected': record.id === active ? 'true' : 'false', tabindex: record.id === active ? 0 : -1, onClick: () => select(record.id), onKeydown: event => this.#tabKeys(event, ids, record.id, select) }, record.label),
-            record.personal ? h('button', { class: 'close', type: 'button', 'aria-label': `Esconder ${record.label}`, title: 'Esconder (a chamada continua)', onClick: () => this.hidePersonal(record.id) }, '–')
+            record.personal ? h('button', { class: 'close', type: 'button', 'aria-label': `${this.#personal.get(record.id).hideLabel ?? 'Esconder'} ${record.label}`, title: this.#personal.get(record.id).hideLabel ?? 'Esconder (a chamada continua)', onClick: () => this.hidePersonal(record.id) }, '–')
                 : readOnly ? null : h('button', { class: 'close', type: 'button', 'aria-label': `Fechar ${record.label}`, onClick: () => workspace.removeInstance(record.id) }, '×'),
         ));
 
@@ -332,9 +333,11 @@ export class AgoraWorkspaceView extends ReactiveComponent {
             ? [item('Reacoplar ao painel', () => this.dock(instanceId))]
             : [item('Destacar em janela flutuante', () => this.float(instanceId)), item('Destacar em outra janela do navegador', () => this.popout(instanceId)),
                 ...(this.pipAvailable ? [item('Fixar por cima de tudo (PiP)', () => this.pip(instanceId))] : [])];
-        const personal = this.#personal.has(instanceId) ? [item('Esconder (a chamada continua)', () => this.hidePersonal(instanceId))] : [];
+        const personal = this.#personal.has(instanceId) ? [item(this.#personal.get(instanceId).hideLabel ?? 'Esconder (a chamada continua)', () => this.hidePersonal(instanceId))] : [];
         const structure = this.#workspace.readOnly || personal.length ? personal : [
             ...MENU_ITEMS.map(([side, label]) => item(label, () => this.#workspace.moveInstance(instanceId, { panelId, side }))),
+            ...(PRIVATE_TYPES.includes(this.#workspace.instance(instanceId)?.type)
+                ? [item('Deixar só para mim (sai da tela dos outros)', () => this.dispatchEvent(new CustomEvent('make-private', { detail: { id: instanceId }, bubbles: true, composed: true })))] : []),
             item('Fechar componente', () => this.#workspace.removeInstance(instanceId)),
         ];
         const menu = h('div', { class: 'menu', role: 'menu', onKeydown: event => { if (event.key === 'Escape') { close(); bar.querySelector('button[aria-haspopup]').focus(); } } }, ...detach, ...structure);
@@ -621,15 +624,17 @@ export class AgoraWorkspaceView extends ReactiveComponent {
     //parks its element in `park` (a hidden container), so whatever it runs (the call) goes on.
 
     //Shows `element` as a floating window (or in another browser window). `rect` is { x, y, w, h } in the workspace.
-    showPersonal(id, { title, element, park, rect = null }) {
+    showPersonal(id, { title, element, park, rect = null, hideLabel = null }) {
         if (!this.loaded) return;
-        this.#personal.set(id, { title, element, park, dock: null });
+        this.#personal.set(id, { title, element, park, dock: null, hideLabel });
         const layer = this.rootNode.querySelector('#floats').getBoundingClientRect();
         const w = Math.min(560, Math.max(240, layer.width - 40)), height = Math.min(460, Math.max(160, layer.height - 40));
         this.float(id, rect ?? { x: layer.width - w - 20, y: layer.height - height - 20, w, h: height });
     }
 
     isPersonalShown(id) { return this.#personal.has(id); }
+    //Where a personal window is docked (null = floating or in another window), so that it can be remembered
+    personalDock(id) { const dock = this.#personal.get(id)?.dock; return dock ? { ...dock } : null; }
 
     //Shows the window beside a panel, like a component of the layout but only for this person. `panelId` null with
     //side 'center' = the first panel; with `root`, a side of the whole workspace. Dropped by dragging its tab.

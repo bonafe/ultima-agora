@@ -3,7 +3,8 @@
 //between repaints so that it never flickers.
 import { h } from '../../ui/dom.js';
 
-export function createTile(person) {
+//openable: clicking the picture asks the shell to open that person as a window of its own (R-LAY-20)
+export function createTile(person, { openable = true } = {}) {
     const video = h('video', { autoplay: true, playsinline: true, muted: person.self, 'aria-hidden': 'true' });
     video.muted = person.self;                   // never play my own voice back to me
     const avatar = h('div', { class: 'avatar' }, h('span'));
@@ -11,7 +12,12 @@ export function createTile(person) {
     const off = h('span', { class: 'off' });
     const caption = h('div', { class: 'caption', 'aria-hidden': 'true' });
     const element = h('div', { class: 'tile', role: 'listitem' }, video, avatar, caption, h('div', { class: 'label' }, name, off));
-    return { element, video, avatar, name, off, caption };
+    const open = openable ? h('button', { type: 'button', class: 'open' }) : null;
+    if (open) {
+        open.addEventListener('click', () => open.dispatchEvent(new CustomEvent('open-person', { bubbles: true, composed: true, detail: { userId: element.dataset.user, name: element.dataset.name, clientId: element.dataset.client } })));
+        element.append(open);
+    }
+    return { element, video, avatar, name, off, caption, open };
 }
 
 export function paintTile(tile, person, transcript) {
@@ -23,6 +29,9 @@ export function paintTile(tile, person, transcript) {
     tile.element.classList.toggle('speaking', person.speaking && person.mic);
     tile.element.classList.toggle('connecting', !person.self && !person.stream);
     tile.element.dataset.user = person.user.id;
+    tile.element.dataset.name = person.user.name;
+    tile.element.dataset.client = String(person.clientId ?? '');
+    if (tile.open) { tile.open.setAttribute('aria-label', `Abrir ${person.user.name} em uma janela`); tile.open.title = tile.open.getAttribute('aria-label'); }
     tile.avatar.style.background = person.user.color ?? '#667';
     tile.avatar.firstElementChild.textContent = [...(person.user.name ?? '?').replace(/^Participante\s*/, '')][0]?.toUpperCase() ?? '?';
     tile.name.textContent = person.self ? `${person.user.name} (você)` : person.user.name;

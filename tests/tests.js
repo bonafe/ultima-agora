@@ -1,3 +1,5 @@
+import { createTile, paintTile } from '../components/conference/tile.js';
+import { PrivateWindows } from '../ui/mine/private_windows.js';
 import { spectrumBars } from '../conference/spectrum.js';
 import { createSelfView } from '../ui/call/self_view.js';
 import { AudioLevels, levelOf, paintVoice } from '../conference/audio_levels.js';
@@ -2370,7 +2372,8 @@ test('precache: every file in the list is served, and every component the regist
     const registry = new ComponentRegistry();
     await registerCoreComponents(registry);
     for (const manifest of registry.list()) {
-        const module = new URL(manifest.module, new URL(`components/${manifest.name.replace(/^ultima-/, '')}/x`, location.origin + '/')).pathname.slice(1);
+        const folder = manifest.name === 'ultima-call-person' ? 'conference' : manifest.name.replace(/^ultima-/, '');      //lives with the call
+        const module = new URL(manifest.module, new URL(`components/${folder}/x`, location.origin + '/')).pathname.slice(1);
         assert(list.files.includes(module), `${manifest.name}: ${module} is not precached`);
         assert(list.files.includes(module.replace(/\.js$/, '.html')) && list.files.includes(module.replace(/\.js$/, '.css')), `${manifest.name}: template/style not precached`);
     }
@@ -3847,6 +3850,80 @@ test('self view: my camera and my bars show only what is on, and the bars follow
     assert(view.element.querySelector('i').style.getPropertyValue('--level') === '1.00');
     view.dispose();
     assert(video.srcObject === null);
+});
+
+test('only mine: a person opens as a private window with what they said in this call, can be shared, and is remembered', async () => {
+    const registry = new ComponentRegistry();
+    await registerCoreComponents(registry);
+    const doc = await new MemoryStateStore().open(`mine-${crypto.randomUUID()}`);
+    const people = [{ clientId: 7, self: false, mic: false, cam: false, user: { id: 'bia', name: 'Bia' }, stream: null }];
+    doc.conference = { joined: false, participants: people, on: () => () => {} };
+    doc.transcript = new TranscriptClient({ me: { id: 'me', name: 'Eu' }, session: () => 'now' });
+    const said = (id, author, body, sessionId) => doc.transcript.receive({ type: 'segment', segment: { id, seq: Number(id), author: { id: author, name: author }, body, sessionId, createdAt: new Date().toISOString() } });
+    said('1', 'bia', 'numa chamada antiga', 'before'); said('2', 'bia', 'bom dia', 'now'); said('3', 'caio', 'outra pessoa', 'now');
+    const workspace = new Workspace({ doc, registry, user: { id: 'me', name: 'Eu' }, id: 'w1' });
+    const view = document.createElement('agora-workspace');
+    view.style.cssText = 'display:block;width:800px;height:500px;position:relative';
+    const park = document.createElement('div');
+    document.body.append(view, park);
+    await view.whenLoaded();
+    view.workspace = workspace;
+    const storage = memoryStorage();
+    const make = () => new PrivateWindows({ view, park, workspace, registry, storage });
+    let mine = make();
+    const id = await mine.open('ultima-call-person', { userId: 'bia', name: 'Bia', history: true }, 'Bia');
+    await mine.open('ultima-call-person', { userId: 'bia', name: 'Bia', history: true }, 'Bia');
+    assert(mine.ids.length === 1 && view.isPersonalShown(id) && workspace.instances().length === 0, 'one window, not in the shared document');
+    const box = () => view.rootNode.querySelector(`[data-private="${id}"]`);
+    const component = () => box().querySelector('ultima-call-person');
+    await component().whenLoaded();
+    assert(/Só você vê/.test(box().textContent));
+    const text = () => component().rootNode.querySelector('#said').textContent;
+    assert(text().includes('bom dia') && !text().includes('antiga') && !text().includes('outra pessoa'), `only this person, only this call: ${text()}`);
+
+    mine.destroy();                                                      // leaving the workspace
+    assert(!view.isPersonalShown(id));
+    mine = make();
+    await mine.restore();
+    assert(view.isPersonalShown(id), 'back on the next visit');
+
+    const instance = mine.share(id);
+    assert(workspace.instance(instance)?.config.userId === 'bia' && !view.isPersonalShown(id) && mine.ids.length === 0, 'now everybody sees it');
+    await mine.privatize(instance);
+    assert(workspace.instances().length === 0 && view.isPersonalShown(id), 'and back to only mine');
+    mine.close(id);
+    assert(JSON.parse(storage.getItem('agora.mine.w1.me')).length === 0, 'closed by the person: forgotten');
+    mine.destroy(); view.release(); view.remove(); park.remove();
+});
+
+test('call tiles: clicking someone\'s picture asks for that person', () => {
+    const person = { self: false, mic: true, cam: false, user: { id: 'bia', name: 'Bia' }, stream: null };
+    const tile = createTile(person);
+    paintTile(tile, person);
+    const box = document.createElement('div');
+    box.append(tile.element);
+    let asked = null;
+    box.addEventListener('open-person', event => { asked = event.detail; });
+    assert(tile.open.getAttribute('aria-label') === 'Abrir Bia em uma janela');
+    tile.open.click();
+    assert(asked.userId === 'bia' && asked.name === 'Bia');
+});
+
+test('person window: the connection clicked wins, and after a reconnection the person is found again, not myself', async () => {
+    const registry = new ComponentRegistry();
+    await registerCoreComponents(registry);
+    await registry.load('ultima-call-person');
+    const me = { clientId: 1, self: true, mic: false, cam: false, user: { id: 'u', name: 'Eu' }, stream: null };
+    const other = { clientId: 2, self: false, mic: false, cam: false, user: { id: 'u', name: 'Meu celular' }, stream: null };
+    const room = { joined: false, participants: [me, other], on: () => () => {} };
+    for (const clientId of ['2', '99']) {
+        const element = document.createElement('ultima-call-person');
+        element.attach({ instanceId: 'p', manifest: registry.getManifest('ultima-call-person'), config: { userId: 'u', clientId }, services: { conference: room } });
+        document.body.append(element);
+        await element.whenLoaded();
+        assert(element.rootNode.querySelector('.name').textContent === 'Meu celular', `client ${clientId}`);
+        element.dispose(); element.remove();
+    }
 });
 
 // --- runner ---

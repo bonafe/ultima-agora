@@ -1,6 +1,6 @@
 # vendor/ultima-componentes
 
-Cópia de `github.com/bonafe/ultima-componentes`, commit `4216af2` (branch `componentes-da-agora`), sem versão numerada.
+Cópia de `github.com/bonafe/ultima-componentes`, commit `4216af2` (branch `main`), sem versão numerada.
 Licença: MIT (`LICENSE`). **Não edite**: mude na origem e rode `tools/copiar_componentes.py`.
 `vendor/ultima/` aqui dentro é um repasse gerado para o UltimaJS da Ágora (`../ultima/`).
 

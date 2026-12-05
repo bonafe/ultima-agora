@@ -1,6 +1,7 @@
 //The Agora application shell: toolbar, palette, workspace and inspector around one open workspace.
 //Everything it knows about the outside world comes from the host (identity, catalog, store) and the registry.
 import { audioLevelsOf, paintVoice } from '../../conference/audio_levels.js';
+import { createSelfView, SELF_VIEW_CSS } from '../call/self_view.js';
 import { ReactiveComponent } from '../../vendor/ultima/reactive_component.js';
 import { Workspace } from '../../core/workspace/workspace.js';
 import { applyTemplate } from '../../core/workspace/templates.js';
@@ -48,6 +49,8 @@ export class AgoraShell extends ReactiveComponent {
     #touchTimer = null;
     #chatElement = null;
     #callElement = null;
+    #selfChip = null;                       // kept between repaints: moving a <video> would pause it
+    #selfViews = [];                        // my camera and microphone, in my circle and in the mini-bar
     #callRoom = null;
     #compact = false;
     #pipWas = null;                     //was the call window shown before the automatic Picture-in-Picture took it?
@@ -321,6 +324,8 @@ export class AgoraShell extends ReactiveComponent {
         const pane = this.#$('#call-pane');
         this.#callRoom?.leave();                                  // switching workspace ends the call: it belongs to the workspace (R-SES-3)
         this.#callElement?.dispose?.();
+        this.#selfViews.forEach(view => view.dispose());
+        this.#selfViews = [];
         this.#callElement = this.#callRoom = null;
         pane.replaceChildren();
         this.#callFull = false;
@@ -335,7 +340,10 @@ export class AgoraShell extends ReactiveComponent {
         await element.init({ parent: workspace, registry: this.#registry });
         this.#callElement = element;
         this.#callRoom = room;
-        this.#cleanup.push(audioLevelsOf(room).watch(levels => this.#paintVoices(levels)));
+        this.#selfViews = [createSelfView(room), createSelfView(room)];
+        this.#selfChip?.append(this.#selfViews[0].element);
+        this.#mini.prepend(this.#selfViews[1].element);
+        this.#cleanup.push(audioLevelsOf(room).watch((levels, mine) => this.#paintVoices(levels, mine)));
         this.#cleanup.push(room.on('change', () => this.#paintCall()), workspace.onRole(() => element.onRole?.(workspace.role)));
         this.#paintCall();
         this.#watchAutoPip(element);
@@ -458,7 +466,7 @@ export class AgoraShell extends ReactiveComponent {
         };
         const button = (id, label, text) => h('button', { type: 'button', class: 'mini-btn', 'data-act': id, 'aria-label': label, onClick: () => act(id) }, text);
         return h('div', { class: 'call-mini', role: 'group', 'aria-label': 'Chamada em andamento', hidden: true },
-            h('style', {}, MINI_CSS),
+            h('style', {}, MINI_CSS), h('link', { rel: 'stylesheet', href: SELF_VIEW_CSS }),
             h('button', { type: 'button', class: 'mini-info', 'aria-label': 'Abrir a chamada', onClick: () => act('open') }, h('span', { class: 'mini-text', role: 'status' })),
             button('mic', 'Microfone', '🎤'), button('cam', 'Câmera', '📹'), button('leave', 'Sair da chamada', '📞'));
     }
@@ -489,6 +497,7 @@ export class AgoraShell extends ReactiveComponent {
         badge.toggleAttribute('hidden', count === 0);
         this.#$('#call-toggle').classList.toggle('live', !!room?.joined);
         this.#paintMini();
+        this.#paintSelf();
         const label = room?.joined ? `Chamada: você está na chamada com ${count} pessoa(s)` : count ? `Chamada: ${count} pessoa(s) na chamada` : 'Chamada de áudio e vídeo';
         this.#$('#call-toggle').setAttribute('aria-label', label);
         this.#$('#call-toggle').title = label;
@@ -533,12 +542,29 @@ export class AgoraShell extends ReactiveComponent {
         for (const peer of doc.presence.peers()) if (!seen.has(peer.user.id)) seen.set(peer.user.id, peer.user);
         const chip = (user, self) => h('span', { class: `peer${self ? ' self' : ''}`, 'data-user': user.id, style: `background:${user.color ?? '#667'}`, title: self ? `${user.name} (você)` : user.name, 'aria-label': self ? `${user.name} (você)` : user.name },
             [...user.name.replace(/^Participante\s*/, '')][0]?.toUpperCase() ?? '?');
-        this.#$('#peers').replaceChildren(...[...seen.values()].reverse().map(user => chip(user, false)), chip(me, true));
+        const box = this.#$('#peers');
+        const initial = chip(me, true);
+        if (!this.#selfChip) {
+            this.#selfChip = initial;
+            if (this.#selfViews[0]) this.#selfChip.append(this.#selfViews[0].element);
+        } else {
+            this.#selfChip.firstChild.textContent = initial.textContent;
+            for (const name of ['title', 'aria-label', 'style', 'data-user']) this.#selfChip.setAttribute(name, initial.getAttribute(name));
+        }
+        if (this.#selfChip.parentNode !== box) box.replaceChildren(this.#selfChip);
+        for (const other of [...box.children]) if (other !== this.#selfChip) other.remove();
+        for (const user of [...seen.values()].reverse()) this.#selfChip.before(chip(user, false));
     }
 
     //The circle of whoever is speaking in the call pulses with the voice
-    #paintVoices(levels) {
+    #paintVoices(levels, mine) {
         for (const chip of this.#$('#peers').children) paintVoice(chip, levels.get(chip.dataset.user));
+        for (const view of this.#selfViews) view.sound(mine);
+    }
+
+    #paintSelf() {
+        for (const view of this.#selfViews) view.paint();
+        this.#selfChip?.classList.toggle('on-camera', !!this.#selfViews[0]?.element.classList.contains('with-video'));
     }
 
     async #refreshList() {

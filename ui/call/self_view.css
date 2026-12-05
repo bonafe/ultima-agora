@@ -1,0 +1,14 @@
+.self-view { position: relative; display: block; overflow: hidden; pointer-events: none; }
+.self-view[hidden], .self-view [hidden] { display: none; }
+.self-view video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.self-bars { position: absolute; left: 20%; right: 20%; bottom: 8%; height: 40%; display: flex; align-items: flex-end; gap: 1px; }
+.self-bars i { flex: 1; height: calc(10% + var(--level, 0) * 90%); border-radius: 1px; background: #56d67a; box-shadow: 0 0 1px #000; }
+
+/* my circle in the header */
+.peer.self { position: relative; }
+.peer.self .self-view { position: absolute; inset: 0; border-radius: 50%; }
+.peer.self.on-camera { width: 2.4rem; height: 2.4rem; }
+.peer.self .self-view:not(.with-video) .self-bars { bottom: 2%; height: 28%; }
+
+/* the phone's mini-bar */
+.call-mini .self-view { flex: none; width: 2.5rem; height: 2.5rem; border-radius: .4rem; background: #1c1f24; }

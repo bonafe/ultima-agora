@@ -1,5 +1,5 @@
 {
- "version": "637b7390b2453444",
+ "version": "c37664a627e40917",
  "files": [
   "./",
   "adapters/dev/dev_host.js",
@@ -62,6 +62,7 @@
   "conference/conference_provider.js",
   "conference/mesh/mesh_provider.js",
   "conference/mesh/voice_meter.js",
+  "conference/spectrum.js",
   "core/commands/catalog.js",
   "core/commands/registry.js",
   "core/commands/resolve.js",
@@ -93,6 +94,8 @@
   "ui/call/agora-call.css",
   "ui/call/agora-call.html",
   "ui/call/agora-call.js",
+  "ui/call/self_view.css",
+  "ui/call/self_view.js",
   "ui/dom.js",
   "ui/inspector/agora-inspector.css",
   "ui/inspector/agora-inspector.html",

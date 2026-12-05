@@ -2,6 +2,11 @@
 
 Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions may change behavior.
 
+## Unreleased (sua câmera e seu microfone, só para você)
+
+### Added
+- Em chamada, **só você** vê o que está enviando, bem pequeno: no desktop, a câmera dentro do seu círculo no topo, com barras que acompanham o microfone; no celular, na mini-barra da chamada. As barras vêm do analisador de espectro criado no projeto `musica`.
+
 ## Unreleased (quem está falando)
 
 ### Added

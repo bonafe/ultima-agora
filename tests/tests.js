@@ -1,3 +1,5 @@
+import { spectrumBars } from '../conference/spectrum.js';
+import { createSelfView } from '../ui/call/self_view.js';
 import { AudioLevels, levelOf, paintVoice } from '../conference/audio_levels.js';
 import { ReactiveComponent } from '../vendor/ultima/reactive_component.js';
 import { mix } from '../core/components/mix.js';
@@ -3824,6 +3826,27 @@ test('audio levels: each person gets a level from the audio on this device, mute
     assert(seen.at(-1).size === 0 && closed, 'out of the call: circles are cleared and the audio context closed');
     stop();
     await loud.close();
+});
+
+test('self view: my camera and my bars show only what is on, and the bars follow the frequency', () => {
+    const tone = hz => Float32Array.from({ length: 512 }, (_, i) => 0.5 * Math.sin(2 * Math.PI * hz * i / 48000));
+    const loudest = bars => bars.indexOf(Math.max(...bars));
+    assert(loudest(spectrumBars(tone(200), 48000)) < loudest(spectrumBars(tone(3000), 48000)));
+    assert(spectrumBars(new Float32Array(512), 48000).every(v => v === 0));
+
+    const stream = new MediaStream();
+    const me = { self: true, mic: false, cam: false, stream: null };
+    const view = createSelfView({ joined: true, participants: [me] });
+    view.paint();
+    assert(view.element.hidden, 'nothing on, nothing shown');
+    Object.assign(me, { mic: true, cam: true, stream });
+    view.paint();
+    const video = view.element.querySelector('video');
+    assert(!view.element.hidden && !video.hidden && video.muted && video.srcObject === stream, 'my camera, never my sound back');
+    view.sound([1, 0, 0, 0, 0]);
+    assert(view.element.querySelector('i').style.getPropertyValue('--level') === '1.00');
+    view.dispose();
+    assert(video.srcObject === null);
 });
 
 // --- runner ---

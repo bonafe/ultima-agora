@@ -1,3 +1,5 @@
+import { spectrumBars } from './spectrum.js';
+
 //How loud each person of the call is, right now, measured on THIS device from the audio it already has (my microphone and
 //what arrives from the others). Nothing is sent anywhere. One monitor per room, running only while someone watches and I am
 //in the call. Works with any ConferenceRoom: it reads participants and localAudioTrack.
@@ -23,7 +25,8 @@ export class AudioLevels {
         this.#Context = AudioContextClass;
     }
 
-    //fn(Map userId -> level) on every tick, and once with an empty map when the call ends. Returns the function that stops it.
+    //fn(Map userId -> level, my frequency bars or null) on every tick, and once with an empty map when the call ends.
+    //Returns the function that stops it.
     watch(fn) {
         this.#watchers.add(fn);
         this.#timer ??= setInterval(() => this.tick(), TICK_MS);
@@ -42,14 +45,22 @@ export class AudioLevels {
             return;
         }
         const levels = new Map(), alive = new Set();
+        let mine = null;
         for (const person of this.#room.participants) {
             const track = !person.mic ? null : person.self ? this.#room.localAudioTrack : person.stream?.getAudioTracks?.()[0];
             if (track) alive.add(track);
             const level = track ? this.#measure(track) : 0;
+            if (track && person.self) mine = this.#bars(track);
             levels.set(person.user.id, Math.max(level, levels.get(person.user.id) ?? 0));       // two tabs of one person: the louder
         }
         for (const [track, node] of this.#nodes) if (!alive.has(track)) { node.source.disconnect?.(); this.#nodes.delete(track); }
-        this.#tell(levels);
+        this.#tell(levels, mine);
+    }
+
+    //Frequency bars of the samples just measured (only mine are shown)
+    #bars(track) {
+        const node = this.#nodes.get(track);
+        return node ? spectrumBars(node.samples, this.#context.sampleRate ?? 48000) : null;
     }
 
     #measure(track) {
@@ -69,7 +80,7 @@ export class AudioLevels {
         } catch (error) { console.warn('[conference] audio level unavailable:', error.message); return 0; }
     }
 
-    #tell(levels) { for (const fn of [...this.#watchers]) { try { fn(levels); } catch (e) { console.error('[audio-levels] watcher error:', e); } } }
+    #tell(levels, mine = null) { for (const fn of [...this.#watchers]) { try { fn(levels, mine); } catch (e) { console.error('[audio-levels] watcher error:', e); } } }
 
     #release() {
         this.#nodes.clear();

@@ -48,6 +48,7 @@ O componente `<ultima-conference>` usa um `ConferenceProvider` injetado. Impleme
 - **R-CONF-1** (F2). A sala da conferência é derivada do workspace (`roomId = workspaceId`) e as credenciais são emitidas pelo backend de forma curta, após verificação do papel (D-20). No `MeshProvider` o crédito é o próprio token do `agora-sync`.
 - **R-CONF-2** (F2). A conferência **não ocupa a tela toda**. Os participantes aparecem como *tiles* pequenos e reposicionáveis sobre o workspace, ou numa barra. Há modo expandido sob demanda.
 - **R-CONF-3** (F2). O estado de mídia (microfone, câmera, falando) publica-se na presença (5.3), de modo que o restante da UI possa mostrar "quem está falando" sem acoplamento com o provider.
+- **R-CONF-8.** Quem está falando é visível no círculo da pessoa, com intensidade conforme o volume. O volume é medido em cada aparelho, a partir do áudio que ele já tem; nada a mais é enviado. Respeita "reduzir movimento".
 - **R-CONF-7.** Câmera e microfone só funcionam em contexto seguro do navegador (HTTPS ou `localhost`): o ambiente de demonstração em rede local usa HTTPS (`docker-compose.yml`). Desligar a câmera ou o microfone **encerra** a captura (a luz do dispositivo apaga), não apenas silencia.
 - **R-CONF-4.** O compartilhamento de tela pode ser exibido como componente (`ultima-screen-share`, F3), que passa a ser uma instância no workspace.
 - **R-CONF-5.** Sem conferência, o workspace funciona completo. Falha no provider não afeta o resto.

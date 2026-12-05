@@ -49,3 +49,8 @@ button[aria-pressed="true"] { background: var(--agora-accent, #2a6df4); color: #
     #controls button, #transcription button, #recording button { flex: 1 1 auto; }
     #tiles { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
 }
+
+/* the circle of someone without camera, with a ring that follows the voice (--voice, set by paintVoice) */
+.avatar span { width: 2em; height: 2em; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .16); transition: box-shadow .09s linear; }
+.avatar.voiced span { box-shadow: 0 0 0 calc(3px + var(--voice) * .45em) rgba(86, 214, 122, .75); }
+@media (prefers-reduced-motion: reduce) { .avatar span { transition: none; } .avatar.voiced span { box-shadow: 0 0 0 3px #56d67a; } }

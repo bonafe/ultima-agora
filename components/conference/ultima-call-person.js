@@ -1,5 +1,6 @@
 import { AgoraComponent } from '../../core/components/agora_component.js';
 import { createTile, paintTile } from './tile.js';
+import { audioLevelsOf, paintVoice } from '../../conference/audio_levels.js';
 
 //One person of the call as a window of its own (config.clientId says whose). It only reads the ConferenceRoom,
 //so it can be docked, floated or shown in another browser window like any other component.
@@ -15,6 +16,7 @@ export default class UltimaCallPerson extends AgoraComponent {
         super.onLoad();
         const room = this.conference;
         this.#stops = [room?.on('change', () => this.#paint()), this.transcript?.onChange(() => this.#paint())].filter(Boolean);
+        if (room) this.#stops.push(audioLevelsOf(room).watch(levels => { if (this.#tile) paintVoice(this.#tile.avatar, levels.get(this.#tile.element.dataset.user)); }));
         this.#paint();
     }
 

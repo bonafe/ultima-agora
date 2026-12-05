@@ -15,3 +15,8 @@
 .connecting::after { content: "conectando…"; position: absolute; top: .3rem; right: .4rem; font-size: .68rem; background: rgba(0,0,0,.55); padding: 0 .3rem; border-radius: .6rem; }
 .caption { position: absolute; left: 0; right: 0; bottom: 1.35rem; padding: .15rem .4rem; font-size: .8rem; line-height: 1.25; background: rgba(0, 0, 0, .62); max-height: 3.4em; overflow: hidden; }
 .caption:empty { display: none; }
+
+/* the circle of someone without camera, with a ring that follows the voice (--voice, set by paintVoice) */
+.avatar span { width: 2em; height: 2em; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .16); transition: box-shadow .09s linear; }
+.avatar.voiced span { box-shadow: 0 0 0 calc(3px + var(--voice) * .45em) rgba(86, 214, 122, .75); }
+@media (prefers-reduced-motion: reduce) { .avatar span { transition: none; } .avatar.voiced span { box-shadow: 0 0 0 3px #56d67a; } }

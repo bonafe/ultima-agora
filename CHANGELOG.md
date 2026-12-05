@@ -2,6 +2,11 @@
 
 Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions may change behavior.
 
+## Unreleased (quem está falando)
+
+### Added
+- Na chamada, o círculo de quem fala ganha um **anel que acompanha o volume**: no topo (desktop) e no avatar de quem está sem câmera. O volume é medido no seu aparelho (`conference/audio_levels.js`); nada a mais é enviado. Com "reduzir movimento", o anel só acende.
+
 ## Unreleased (chamada: áudio e texto juntos)
 
 ### Changed

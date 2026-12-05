@@ -2,6 +2,7 @@ import { AgoraComponent } from '../../core/components/agora_component.js';
 import { h } from '../../ui/dom.js';
 import { LANGUAGES } from '../../transcription/transcriber.js';
 import { createTile, paintTile } from './tile.js';
+import { audioLevelsOf, paintVoice } from '../../conference/audio_levels.js';
 
 const T_STATUS = {
     waiting: 'Esperando o microfone…',
@@ -33,7 +34,9 @@ export default class UltimaConference extends AgoraComponent {
         root.querySelector('#leave').addEventListener('click', () => { room.leave(); this.#errors = []; });
         this.#stop = room.on('change', () => this.#paint());
         const stopError = room.on('error', error => this.#fail(error));
-        const stops = [this.#stop, stopError];
+        const stops = [this.#stop, stopError, audioLevelsOf(room).watch(levels => {
+            for (const tile of this.#tiles.values()) paintVoice(tile.avatar, levels.get(tile.element.dataset.user));
+        })];
         const transcriber = this.transcriber, transcript = this.transcript;
         if (transcriber) {
             root.querySelector('#transcribe').addEventListener('click', () => this.#toggleTranscription());

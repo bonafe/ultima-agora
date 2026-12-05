@@ -1,5 +1,6 @@
 //The Agora application shell: toolbar, palette, workspace and inspector around one open workspace.
 //Everything it knows about the outside world comes from the host (identity, catalog, store) and the registry.
+import { audioLevelsOf, paintVoice } from '../../conference/audio_levels.js';
 import { ReactiveComponent } from '../../vendor/ultima/reactive_component.js';
 import { Workspace } from '../../core/workspace/workspace.js';
 import { applyTemplate } from '../../core/workspace/templates.js';
@@ -334,6 +335,7 @@ export class AgoraShell extends ReactiveComponent {
         await element.init({ parent: workspace, registry: this.#registry });
         this.#callElement = element;
         this.#callRoom = room;
+        this.#cleanup.push(audioLevelsOf(room).watch(levels => this.#paintVoices(levels)));
         this.#cleanup.push(room.on('change', () => this.#paintCall()), workspace.onRole(() => element.onRole?.(workspace.role)));
         this.#paintCall();
         this.#watchAutoPip(element);
@@ -529,9 +531,14 @@ export class AgoraShell extends ReactiveComponent {
         const me = this.#host.identity;
         const seen = new Map();
         for (const peer of doc.presence.peers()) if (!seen.has(peer.user.id)) seen.set(peer.user.id, peer.user);
-        const chip = (user, self) => h('span', { class: `peer${self ? ' self' : ''}`, style: `background:${user.color ?? '#667'}`, title: self ? `${user.name} (você)` : user.name, 'aria-label': self ? `${user.name} (você)` : user.name },
+        const chip = (user, self) => h('span', { class: `peer${self ? ' self' : ''}`, 'data-user': user.id, style: `background:${user.color ?? '#667'}`, title: self ? `${user.name} (você)` : user.name, 'aria-label': self ? `${user.name} (você)` : user.name },
             [...user.name.replace(/^Participante\s*/, '')][0]?.toUpperCase() ?? '?');
         this.#$('#peers').replaceChildren(...[...seen.values()].reverse().map(user => chip(user, false)), chip(me, true));
+    }
+
+    //The circle of whoever is speaking in the call pulses with the voice
+    #paintVoices(levels) {
+        for (const chip of this.#$('#peers').children) paintVoice(chip, levels.get(chip.dataset.user));
     }
 
     async #refreshList() {

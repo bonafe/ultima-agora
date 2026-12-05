@@ -6,7 +6,7 @@ import { h } from '../../ui/dom.js';
 export function createTile(person) {
     const video = h('video', { autoplay: true, playsinline: true, muted: person.self, 'aria-hidden': 'true' });
     video.muted = person.self;                   // never play my own voice back to me
-    const avatar = h('div', { class: 'avatar' });
+    const avatar = h('div', { class: 'avatar' }, h('span'));
     const name = h('span', { class: 'name' });
     const off = h('span', { class: 'off' });
     const caption = h('div', { class: 'caption', 'aria-hidden': 'true' });
@@ -22,8 +22,9 @@ export function paintTile(tile, person, transcript) {
     tile.element.classList.toggle('has-video', hasVideo);
     tile.element.classList.toggle('speaking', person.speaking && person.mic);
     tile.element.classList.toggle('connecting', !person.self && !person.stream);
+    tile.element.dataset.user = person.user.id;
     tile.avatar.style.background = person.user.color ?? '#667';
-    tile.avatar.textContent = [...(person.user.name ?? '?').replace(/^Participante\s*/, '')][0]?.toUpperCase() ?? '?';
+    tile.avatar.firstElementChild.textContent = [...(person.user.name ?? '?').replace(/^Participante\s*/, '')][0]?.toUpperCase() ?? '?';
     tile.name.textContent = person.self ? `${person.user.name} (você)` : person.user.name;
     tile.off.textContent = [person.mic ? '' : '🔇', person.cam ? '' : '🚫', person.transcribing ? '📝' : '', person.recording ? '🔴' : ''].filter(Boolean).join(' ');
     tile.caption.textContent = transcript?.captionOf(person.user.id) ?? '';

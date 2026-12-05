@@ -40,6 +40,10 @@ agora-workspace { flex: 1; }
 #peers { display: flex; align-items: center; }
 .peer { width: 1.7rem; height: 1.7rem; margin-left: -.4rem; border-radius: 50%; border: 2px solid var(--agora-surface); display: grid; place-items: center; color: #fff; font-size: .75rem; font-weight: 700; cursor: default; }
 .peer.self { outline: 2px solid var(--agora-accent); outline-offset: -1px; }
+/* speaking: a ring that grows with the voice (--voice, 0..1); with reduced motion it only lights up */
+.peer { transition: box-shadow .09s linear; }
+.peer.voiced { box-shadow: 0 0 0 calc(2px + var(--voice) * 6px) rgba(58, 166, 85, .6); position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .peer { transition: none; } .peer.voiced { box-shadow: 0 0 0 3px #3aa655; } }
 #role { font-size: .75rem; padding: .1rem .5rem; border: 1px solid var(--agora-border); border-radius: 1rem; opacity: .85; }
 #role[hidden] { display: none; }
 #banner button { font: inherit; margin-left: .5rem; padding: .15rem .6rem; border: 1px solid currentColor; border-radius: .3rem; background: transparent; color: inherit; cursor: pointer; }

@@ -1,3 +1,4 @@
+import { AudioLevels, levelOf, paintVoice } from '../conference/audio_levels.js';
 import { ReactiveComponent } from '../vendor/ultima/reactive_component.js';
 import { mix } from '../core/components/mix.js';
 import { AgoraComponent } from '../core/components/agora_component.js';
@@ -3798,6 +3799,31 @@ test('voice: enable() listens only to the person\'s own speech and disable() sto
     await wait(20);
     assert(workspace.instances().length === 2, 'off means off');
     transcriber.destroy();
+});
+
+test('audio levels: each person gets a level from the audio on this device, muted people get none, and it ends with the call', async () => {
+    assert(levelOf(new Float32Array(64)) === 0 && levelOf(new Float32Array(64).fill(0.5)) === 1 && levelOf(new Float32Array(64).fill(0.08)) > 0.4);
+    const loud = new AudioContext(), track = loud.createMediaStreamDestination().stream.getAudioTracks()[0];
+    let closed = false;
+    class FakeContext {
+        createAnalyser() { return { getFloatTimeDomainData: samples => samples.fill(0.1) }; }
+        createMediaStreamSource() { return { connect() {}, disconnect() {} }; }
+        async close() { closed = true; }
+    }
+    const room = { joined: true, localAudioTrack: track, participants: [{ self: true, mic: true, user: { id: 'me' } }, { self: false, mic: false, user: { id: 'bia' } }] };
+    const levels = new AudioLevels(room, FakeContext);
+    const seen = [];
+    const stop = levels.watch(map => seen.push(map));
+    levels.tick();
+    assert(seen.at(-1).get('me') > 0 && seen.at(-1).get('bia') === 0, 'heard and muted');
+    const circle = document.createElement('span');
+    paintVoice(circle, seen.at(-1).get('me'));
+    assert(circle.classList.contains('voiced') && Number(circle.style.getPropertyValue('--voice')) > 0);
+    room.joined = false;
+    levels.tick();
+    assert(seen.at(-1).size === 0 && closed, 'out of the call: circles are cleared and the audio context closed');
+    stop();
+    await loud.close();
 });
 
 // --- runner ---

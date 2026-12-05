@@ -1,0 +1,18 @@
+{
+  "unavailable": "Transcript is not available here.",
+  "offline": "Transcript unavailable: not connected to a collaboration server.",
+  "waiting": "{count} passage(s) waiting for the connection to be sent.",
+  "older": "Earlier passages",
+  "notFound": "Nothing found.",
+  "empty": "Nobody has been transcribed yet.",
+  "you": "You",
+  "pending": "Pending",
+  "search": "Search the transcript",
+  "searchHint": "Search…",
+  "copy": "Copy",
+  "copied": "Copied",
+  "copyFailed": "Could not copy",
+  "download": "Download .txt",
+  "log": "Call transcript",
+  "fileName": "transcript-{date}.txt"
+}

@@ -1,8 +1,8 @@
-import { createTile, paintTile } from '../components/conference/tile.js';
+import { createTile, paintTile } from '../vendor/ultima-componentes/video-tile/video-tile.js';
 import { PrivateWindows } from '../ui/mine/private_windows.js';
-import { spectrumBars } from '../shared/spectrum-bars/spectrum.js';
-import { createSelfView } from '../ui/call/self_view.js';
-import { AudioLevels, levelOf, paintVoice } from '../conference/audio_levels.js';
+import { spectrumBars } from '../vendor/ultima-componentes/spectrum-bars/spectrum.js';
+import { createSelfView } from '../vendor/ultima-componentes/self-view/self-view.js';
+import { AudioLevels, levelOf, paintVoice } from '../vendor/ultima-componentes/audio-level/audio-levels.js';
 import { ReactiveComponent } from '../vendor/ultima/reactive_component.js';
 import { mix } from '../core/components/mix.js';
 import { AgoraComponent } from '../core/components/agora_component.js';
@@ -41,17 +41,17 @@ import { createInterpreter } from '../voice/interpreters/select.js';
 import { VoiceCommandService } from '../voice/service.js';
 import { TranscriptClient } from '../collaboration/providers/transcript_client.js';
 import { uuid } from '../core/ids.js';
-import { createFloatFrame } from '../shared/float-window/float-frame.js';
+import { createFloatFrame } from '../vendor/ultima-componentes/float-window/float-frame.js';
 import { CallClient } from '../collaboration/providers/call_client.js';
 import { RecordingApi, RecordingApiError } from '../collaboration/providers/recording_api.js';
 import { Recorder, RecorderError, pickMime } from '../recording/recorder.js';
 import { CallRecorder } from '../recording/call_recorder.js';
 import { TypeRegistry, registerCoreTypes } from '../core/connections/types.js';
 import { BusError } from '../core/connections/bus.js';
-import { layoutGraph } from '../shared/node-graph/layout.js';
-import { parseCsv } from '../shared/data-table/csv.js';
+import { layoutGraph } from '../vendor/ultima-componentes/node-graph/layout.js';
+import { parseCsv } from '../vendor/ultima-componentes/data-table/csv.js';
 import { MemoryBackend } from '../collaboration/providers/indexeddb_persistence.js';
-import { renderMarkdown } from '../shared/markdown-view/markdown.js';
+import { renderMarkdown } from '../vendor/ultima-componentes/markdown-view/markdown.js';
 import { registerCoreComponents } from '../components/catalog.js';
 import '../ui/workspace/agora-workspace.js';
 import { boxSize } from '../core/components/box.js';
@@ -1406,6 +1406,7 @@ const mountChat = async (chat) => {
     element.attach({ instanceId: 'chat-test', manifest: registry.getManifest('ultima-chat'), config: {}, services: { chat } });
     document.body.append(element);
     assert(await settleOrTimeout(element.whenLoaded()));
+    await element.view.whenReady();
     await chat.ready;
     await wait(40);
     return element;
@@ -1419,7 +1420,7 @@ test('chat component: renders safely (no input becomes markup), highlights menti
         msg(3, 'ana', 'corrigida', { editedAt: 'x' }), msg(4, 'ana', '', { deletedAt: 'y' }),
     ], hasMore: false });
     const element = await mountChat(chat);
-    const log = element.rootNode.querySelector('#log');
+    const log = element.view.shadowRoot.querySelector('#log');
     assert(!log.querySelector('img') && !log.querySelector('script'), 'HTML typed by someone is text, not markup');
     assert(log.querySelector('strong')?.textContent === 'negrito' && log.querySelector('a[href="https://example.com"]'));
     assert(![...log.querySelectorAll('a')].some(a => a.getAttribute('href').startsWith('javascript')), 'only http(s) links');
@@ -1433,48 +1434,48 @@ test('chat component: renders safely (no input becomes markup), highlights menti
 test('chat component: Enter sends, Shift+Enter does not; pending and failed messages offer their actions; own messages can be edited and removed', async () => {
     const { chat, sent } = newChat();
     const element = await mountChat(chat);
-    const text = element.rootNode.querySelector('#text');
+    const text = element.view.shadowRoot.querySelector('#text');
     text.value = 'primeira linha';
     text.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }));
     assert(sent.length === 0 && text.value === 'primeira linha', 'Shift+Enter is a new line, not a send');
     text.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     assert(sent.length === 1 && sent[0].body === 'primeira linha' && text.value === '', 'Enter sends and clears');
     await wait(30);
-    assert(element.rootNode.querySelector('.state').textContent === 'Enviando…');
+    assert(element.view.shadowRoot.querySelector('.state').textContent === 'Enviando…');
 
     chat.receive({ type: 'error', ref: sent[0].clientId, code: 'forbidden', message: 'Seu papel só permite ler o chat.' });
     await wait(30);
-    const failed = element.rootNode.querySelector('.failed-actions');
+    const failed = element.view.shadowRoot.querySelector('.failed-actions');
     assert(failed && [...failed.querySelectorAll('button')].map(b => b.textContent).join() === 'Tentar de novo,Descartar');
     [...failed.querySelectorAll('button')].find(b => b.textContent === 'Descartar').click();
     await wait(30);
-    assert(!element.rootNode.querySelector('.failed-actions'));
+    assert(!element.view.shadowRoot.querySelector('.failed-actions'));
 
     chat.receive({ type: 'message', message: msg(7, 'me', 'minha mensagem') });
     chat.receive({ type: 'message', message: msg(8, 'ana', 'da Ana') });
     await wait(40);
-    const own = element.rootNode.querySelector('[data-id="m7"]'), others = element.rootNode.querySelector('[data-id="m8"]');
+    const own = element.view.shadowRoot.querySelector('[data-id="m7"]'), others = element.view.shadowRoot.querySelector('[data-id="m8"]');
     assert([...own.querySelectorAll('.actions button')].map(b => b.textContent).join() === 'Editar,Remover');
     assert(!others.querySelector('.actions button'), 'nobody else\'s message can be edited or removed from here');
     sent.length = 0;
     [...own.querySelectorAll('.actions button')].find(b => b.textContent === 'Editar').click();
     await wait(30);
-    const editor = element.rootNode.querySelector('.edit textarea');
+    const editor = element.view.shadowRoot.querySelector('.edit textarea');
     editor.value = 'minha mensagem corrigida';
     editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
     assert(sent[0].type === 'edit' && sent[0].id === 'm7' && sent[0].body === 'minha mensagem corrigida');
     await wait(30);
-    [...element.rootNode.querySelector('[data-id="m7"]').querySelectorAll('.actions button')].find(b => b.textContent === 'Remover').click();
+    [...element.view.shadowRoot.querySelector('[data-id="m7"]').querySelectorAll('.actions button')].find(b => b.textContent === 'Remover').click();
     assert(sent[1].type === 'delete' && sent[1].id === 'm7');
     element.remove();
 });
 
 test('chat component: a viewer reads without a composer; without a collaboration server it says so; with no chat service it degrades', async () => {
     const viewer = await mountChat(newChat({ canWrite: false }).chat);
-    assert(viewer.rootNode.querySelector('#composer').hidden && viewer.rootNode.querySelector('#notice').textContent.includes('só permite ler'));
+    assert(viewer.view.shadowRoot.querySelector('#composer').hidden && viewer.view.shadowRoot.querySelector('#notice').textContent.includes('só permite ler'));
     viewer.remove();
     const offline = await mountChat(newChat({ available: false }).chat);
-    assert(offline.rootNode.querySelector('#composer').hidden && offline.rootNode.querySelector('#notice').textContent.includes('servidor de colaboração'));
+    assert(offline.view.shadowRoot.querySelector('#composer').hidden && offline.view.shadowRoot.querySelector('#notice').textContent.includes('servidor de colaboração'));
     offline.remove();
 
     const registry = new ComponentRegistry();
@@ -1484,7 +1485,8 @@ test('chat component: a viewer reads without a composer; without a collaboration
     bare.attach({ instanceId: 'x', manifest: registry.getManifest('ultima-chat'), config: {}, services: { chat: undefined } });
     document.body.append(bare);
     assert(await settleOrTimeout(bare.whenLoaded()));
-    assert(bare.rootNode.querySelector('#notice').textContent.includes('não está disponível'));
+    await bare.view.whenReady();
+    assert(bare.view.shadowRoot.querySelector('#notice').textContent.includes('não está disponível'));
     bare.remove();
 });
 
@@ -3065,6 +3067,7 @@ test('conference component: the transcription switch drives the transcriber; cap
     };
     const conference = await mount('ultima-conference', { conference: ana.room, transcript: client, transcriber });
     const list = await mount('ultima-transcript', { transcript: client });
+    await list.view.whenReady();
     const $ = selector => conference.rootNode.querySelector(selector);
 
     await ana.room.join({ mic: true });
@@ -3080,9 +3083,9 @@ test('conference component: the transcription switch drives the transcriber; cap
     const tile = [...conference.rootNode.querySelectorAll('.tile')].find(t => t.classList.contains('self'));
     assert(tile.querySelector('.caption').textContent === 'a receita caiu no segundo trimestre', 'the live caption shows on my tile');
     assert(tile.querySelector('.label').textContent.includes('📝'), 'with the mark');
-    assert(list.rootNode.querySelector('.segment p').textContent === 'a receita caiu no segundo trimestre', 'and the transcript component lists it');
-    list.rootNode.querySelector('#search').value = 'receita'; list.rootNode.querySelector('#search').dispatchEvent(new Event('input'));
-    assert(list.rootNode.querySelector('mark')?.textContent === 'receita', 'search highlights the hit, as text (never markup)');
+    assert(list.view.shadowRoot.querySelector('.segment p').textContent === 'a receita caiu no segundo trimestre', 'and the transcript component lists it');
+    list.view.shadowRoot.querySelector('#search').value = 'receita'; list.view.shadowRoot.querySelector('#search').dispatchEvent(new Event('input'));
+    assert(list.view.shadowRoot.querySelector('mark')?.textContent === 'receita', 'search highlights the hit, as text (never markup)');
 
     $('#language').value = 'en'; $('#language').dispatchEvent(new Event('change'));
     assert(transcriber.language === 'en');

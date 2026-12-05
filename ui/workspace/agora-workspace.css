@@ -52,6 +52,6 @@ button:focus-visible { outline: 2px solid var(--agora-accent, #2a6df4); outline-
 .compact-stage > .tabpanel { flex: 1; }
 @media (pointer: coarse) { .tab button, .tabbar > button { min-height: 2.5rem; } }
 
-/* the shared windows (shared/float-window, shared/window-bar) take the workspace's colours */
+/* the shared windows (vendor/ultima-componentes/float-window, window-bar) take the workspace's colours */
 :host { --float-bg: var(--agora-bg, #f4f5f7); --float-surface: var(--agora-surface, #fff); --float-border: var(--agora-border, #ccc); --float-accent: var(--agora-accent, #2a6df4);
     --bar-bg: var(--agora-bg, #f4f5f7); --bar-surface: var(--agora-surface, #fff); --bar-border: var(--agora-border, #ccc); --bar-accent: var(--agora-accent, #2a6df4); }

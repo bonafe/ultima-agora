@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Cópia rastreável dos componentes compartilhados (../ultima-componentes) para shared/ (premissa da Rede Papagaio).
+"""Cópia rastreável dos componentes de ../ultima-componentes para vendor/ultima-componentes/ (premissas P1, P2 e P19).
 
-    tools/copiar_componentes.py            copia e registra commit e hash em shared/ORIGEM.txt
-    tools/copiar_componentes.py --check    falha se a cópia foi editada ou se está diferente da origem (quando ela existe aqui)
+    tools/copiar_componentes.py            copia do commit atual da origem (recusa se houver arquivo sem commit)
+    tools/copiar_componentes.py --check    falha se a cópia foi editada, ou se difere da origem (quando ela existe aqui)
 
-Os componentes importam `../vendor/ultima/`, que aqui é shared/vendor/ultima/: o script gera lá um repasse para o
-UltimaJS da Ágora, porque duas cópias do UltimaJS não se reconhecem como componentes. Não edite shared/: mude na origem e copie de novo.
+Os componentes importam `../vendor/ultima/`, que daqui seria vendor/ultima-componentes/vendor/ultima/: o script gera lá
+um repasse para o vendor/ultima da Ágora, porque duas cópias do UltimaJS não se reconhecem como componentes.
+Nunca edite a cópia: a correção é feita na origem.
 """
 import hashlib
-import json
+import re
 import shutil
 import subprocess
 import sys
@@ -16,51 +17,69 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
 ORIGEM = RAIZ.parent / "ultima-componentes"
-DESTINO = RAIZ / "shared"
-PASTAS = ["base", "spectrum-bars", "markdown-view", "data-table", "node-graph",
-          "float-window", "window-bar", "drop-targets"]
+DESTINO = RAIZ / "vendor" / "ultima-componentes"
+PASTAS = ["base", "spectrum-bars", "markdown-view", "data-table", "node-graph", "float-window", "window-bar", "drop-targets",
+          "transcript-view", "chat-view", "video-tile", "audio-level", "self-view"]
+GERADOS = {f"vendor/ultima/{n}.js": f"//Gerado por tools/copiar_componentes.py\nexport * from '../../../ultima/{n}.js';\n" for n in ("component_base", "reactive_component")}
 
 
-def arquivos(base: Path):
-    return {p.relative_to(base).as_posix(): p for pasta in PASTAS for p in sorted((base / pasta).rglob("*")) if p.is_file() and p.name != "demo.html"}
+def git(*args, binario=False):
+    saida = subprocess.run(["git", "-C", str(ORIGEM), *args], capture_output=True, check=True).stdout
+    return saida if binario else saida.decode().strip()
 
 
-REPASSE = {f"vendor/ultima/{n}.js": f"//Gerado por tools/copiar_componentes.py\nexport * from '../../../vendor/ultima/{n}.js';\n" for n in ("component_base", "reactive_component")}
+def do_commit(commit):
+    nomes = git("ls-tree", "-r", "--name-only", commit, "--", *PASTAS, "LICENSE").splitlines()
+    return {n: git("show", f"{commit}:{n}", binario=True) for n in nomes if not n.endswith("demo.html")}
 
 
-def resumo(caminho: Path):
-    return hashlib.sha256(caminho.read_bytes()).hexdigest()
+def resumo(dados: bytes):
+    return hashlib.sha256(dados).hexdigest()
+
+
+def aqui():
+    return {p.relative_to(DESTINO).as_posix(): p.read_bytes() for p in sorted(DESTINO.rglob("*")) if p.is_file()}
 
 
 def conferir():
-    registro = json.loads((DESTINO / "ORIGEM.txt").read_text())
-    aqui = {nome: resumo(p) for nome, p in arquivos(DESTINO).items()}
-    problemas_repasse = [f"shared/{n} não é o repasse gerado" for n, texto in REPASSE.items() if not (DESTINO / n).is_file() or (DESTINO / n).read_text() != texto]
-    problemas = problemas_repasse + [f"shared/{n} difere do registrado em ORIGEM.txt (não edite a cópia)" for n in sorted(set(aqui) | set(registro["arquivos"])) if aqui.get(n) != registro["arquivos"].get(n)]
+    leia = (DESTINO / "README.md").read_text(encoding="utf-8")
+    registrado = dict(re.findall(r"^\| `([^`]+)` \| `([0-9a-f]{64})` \|$", leia, re.M))
+    arquivos = {n: d for n, d in aqui().items() if n != "README.md" and n not in GERADOS}
+    problemas = [f"vendor/ultima-componentes/{n} difere do registrado no README.md (não edite a cópia)"
+                 for n in sorted(set(arquivos) | set(registrado)) if n not in arquivos or registrado.get(n) != resumo(arquivos[n])]
+    problemas += [f"vendor/ultima-componentes/{n} não é o repasse gerado" for n, t in GERADOS.items() if aqui().get(n) != t.encode()]
     if ORIGEM.is_dir():
-        la = {nome: resumo(p) for nome, p in arquivos(ORIGEM).items()}
-        problemas += [f"shared/{n} está desatualizado em relação a ../ultima-componentes (rode tools/copiar_componentes.py)" for n in sorted(set(aqui) | set(la)) if aqui.get(n) != la.get(n)]
+        la = do_commit("HEAD")
+        problemas += [f"vendor/ultima-componentes/{n} está desatualizado em relação a ../ultima-componentes (rode tools/copiar_componentes.py)"
+                      for n in sorted(set(arquivos) | set(la)) if arquivos.get(n) != la.get(n)]
     return problemas
 
 
 def copiar():
     if not ORIGEM.is_dir():
         sys.exit(f"não achei {ORIGEM}")
+    if git("status", "--porcelain"):
+        sys.exit("a origem tem arquivos sem commit: copie de um commit")
+    commit, branch = git("rev-parse", "--short", "HEAD"), git("branch", "--show-current")
+    arquivos = do_commit(commit)
     shutil.rmtree(DESTINO, ignore_errors=True)
-    for nome, p in arquivos(ORIGEM).items():
-        alvo = DESTINO / nome
-        alvo.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(p, alvo)
-    for nome, texto in REPASSE.items():
-        alvo = DESTINO / nome
-        alvo.parent.mkdir(parents=True, exist_ok=True)
-        alvo.write_text(texto)
-    git = lambda *a: subprocess.run(["git", "-C", str(ORIGEM), *a], capture_output=True, text=True, check=True).stdout.strip()
-    registro = {"origem": "github.com/bonafe/ultima-componentes", "commit": git("rev-parse", "--short", "HEAD"),
-                "alteracoes_nao_commitadas": bool(git("status", "--porcelain")), "licenca": "MIT", "arquivos": {n: resumo(p) for n, p in arquivos(DESTINO).items()}}
-    (DESTINO / "ORIGEM.txt").write_text(json.dumps(registro, indent=1) + "\n")
-    shutil.copyfile(ORIGEM / "LICENSE", DESTINO / "LICENSE")
-    print(f"copiados {len(registro['arquivos'])} arquivos do commit {registro['commit']}")
+    for nome, dados in {**arquivos, **{n: t.encode() for n, t in GERADOS.items()}}.items():
+        (DESTINO / nome).parent.mkdir(parents=True, exist_ok=True)
+        (DESTINO / nome).write_bytes(dados)
+    linhas = "\n".join(f"| `{n}` | `{resumo(d)}` |" for n, d in sorted(arquivos.items()))
+    (DESTINO / "README.md").write_text(f"""# vendor/ultima-componentes
+
+Cópia de `github.com/bonafe/ultima-componentes`, commit `{commit}` (branch `{branch}`), sem versão numerada.
+Licença: MIT (`LICENSE`). **Não edite**: mude na origem e rode `tools/copiar_componentes.py`.
+`vendor/ultima/` aqui dentro é um repasse gerado para o UltimaJS da Ágora (`../ultima/`).
+
+| arquivo | sha256 |
+|---|---|
+{linhas}
+""", encoding="utf-8")
+    if branch != "main":
+        print(f"aviso: a origem está no branch {branch}, não no main")
+    print(f"copiados {len(arquivos)} arquivos do commit {commit}")
 
 
 if __name__ == "__main__":

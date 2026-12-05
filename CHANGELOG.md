@@ -5,8 +5,9 @@ Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions 
 ## Unreleased (componentes compartilhados)
 
 ### Changed
-- Tabela, grafo, Markdown e barras de frequência passaram para o repositório `ultima-componentes` (MIT); a Ágora usa uma cópia rastreável em `shared/`.
+- Tabela, grafo, Markdown e barras de frequência passaram para o repositório `ultima-componentes` (MIT); a Ágora usa uma cópia rastreável em `vendor/ultima-componentes/`.
 - A tabela ordena pelo idioma da página.
+- Também saíram: janela flutuante e separada, barra de janelas do celular, arrastar e soltar, chat, transcrição, vídeo de pessoa, volume de quem fala e a própria câmera.
 
 ## Unreleased (janelas só minhas e pessoa como componente)
 

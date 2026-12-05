@@ -1,9 +1,9 @@
 //What the others get from me, shown only to me and very small: my camera while it is on and bars that move with my
-//microphone. Used inside my circle in the header and in the phone's call mini-bar.
-import { h } from '../dom.js';
-import { BARS } from '../../shared/spectrum-bars/spectrum.js';
+//microphone. The host places `element` and gives it a size. `room`: as in audio-level/audio-levels.js, plus `cam`.
+import { h } from '../base/dom.js';
+import { BARS } from '../spectrum-bars/spectrum.js';
 
-export const SELF_VIEW_CSS = new URL('./self_view.css', import.meta.url).href;
+export const SELF_VIEW_CSS = new URL('./self-view.css', import.meta.url).href;
 
 export function createSelfView(room) {
     const video = h('video', { playsinline: true, autoplay: true, hidden: true });

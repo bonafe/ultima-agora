@@ -1,0 +1,12 @@
+{
+  "open": "Abrir {name} em uma janela",
+  "you": "{name} (você)",
+  "genericName": "^Participante\\s*",
+  "micOn": "microfone ligado",
+  "micOff": "microfone desligado",
+  "camOn": "câmera ligada",
+  "camOff": "câmera desligada",
+  "speaking": "falando",
+  "transcribed": "sendo transcrito",
+  "recording": "gravando"
+}

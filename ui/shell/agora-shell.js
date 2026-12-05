@@ -1,7 +1,9 @@
 //The Agora application shell: toolbar, palette, workspace and inspector around one open workspace.
 //Everything it knows about the outside world comes from the host (identity, catalog, store) and the registry.
-import { audioLevelsOf, paintVoice } from '../../conference/audio_levels.js';
-import { createSelfView, SELF_VIEW_CSS } from '../call/self_view.js';
+import { audioLevelsOf, paintVoice } from '../../vendor/ultima-componentes/audio-level/audio-levels.js';
+import { createSelfView } from '../../vendor/ultima-componentes/self-view/self-view.js';
+//the shared self view plus how it looks in my circle and in the phone's mini-bar
+const SELF_VIEW_CSS = new URL('../call/self_view.css', import.meta.url).href;
 import { PrivateWindows } from '../mine/private_windows.js';
 import { ReactiveComponent } from '../../vendor/ultima/reactive_component.js';
 import { Workspace } from '../../core/workspace/workspace.js';

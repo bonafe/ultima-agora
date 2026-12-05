@@ -1,0 +1,4 @@
+/* the circle inside an avatar, with a ring that follows the voice (--voice 0..1 and the class "voiced", set by paintVoice) */
+.avatar span { width: 2em; height: 2em; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .16); transition: box-shadow .09s linear; }
+.avatar.voiced span { box-shadow: 0 0 0 calc(3px + var(--voice) * .45em) rgba(86, 214, 122, .75); }
+@media (prefers-reduced-motion: reduce) { .avatar span { transition: none; } .avatar.voiced span { box-shadow: 0 0 0 3px #56d67a; } }

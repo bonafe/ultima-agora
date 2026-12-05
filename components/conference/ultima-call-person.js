@@ -1,7 +1,7 @@
 import { AgoraComponent } from '../../core/components/agora_component.js';
 import { h } from '../../ui/dom.js';
-import { createTile, paintTile } from './tile.js';
-import { audioLevelsOf, paintVoice } from '../../conference/audio_levels.js';
+import { createTile, paintTile } from '../../vendor/ultima-componentes/video-tile/video-tile.js';
+import { audioLevelsOf, paintVoice } from '../../vendor/ultima-componentes/audio-level/audio-levels.js';
 
 const timeOf = iso => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 

@@ -8,10 +8,10 @@ import { PRIVATE_TYPES } from '../mine/private_windows.js';
 import { ReactiveComponent } from '../../vendor/ultima/reactive_component.js';
 import { h } from '../dom.js';
 import { COMPONENT_MIME } from '../palette/agora-palette.js';
-import { dropTargetAt, placement } from '../../shared/drop-targets/drop-targets.js';
-import { createFloatFrame } from '../../shared/float-window/float-frame.js';
-import { openPopout, openPip, pipSupported } from '../../shared/float-window/popout.js';
-import { buildCompactBar, buildSheet } from '../../shared/window-bar/window-bar.js';
+import { dropTargetAt, placement } from '../../vendor/ultima-componentes/drop-targets/drop-targets.js';
+import { createFloatFrame } from '../../vendor/ultima-componentes/float-window/float-frame.js';
+import { openPopout, openPip, pipSupported } from '../../vendor/ultima-componentes/float-window/popout.js';
+import { buildCompactBar, buildSheet } from '../../vendor/ultima-componentes/window-bar/window-bar.js';
 import { flattenTree } from '../../core/workspace/layout.js';
 
 const COMPACT_AT = 720;             //px of the workspace's own width below which it shows one window at a time (R-LAY-13)

@@ -1,8 +1,8 @@
 //Adapter: the shared <data-table> as a workspace component. Config and ports here; the table itself,
-//CSV parsing and sorting live in shared/ (ultima-componentes).
+//CSV parsing and sorting live in vendor/ (ultima-componentes).
 import { AgoraComponent } from '../../core/components/agora_component.js';
-import '../../shared/data-table/data-table.js';
-import { parseCsv } from '../../shared/data-table/csv.js';
+import '../../vendor/ultima-componentes/data-table/data-table.js';
+import { parseCsv } from '../../vendor/ultima-componentes/data-table/csv.js';
 
 export default class UltimaTable extends AgoraComponent {
     #incoming;                      //Table arriving on the "rows" input; wins over the configured CSV while connected

@@ -1,8 +1,8 @@
 import { AgoraComponent } from '../../core/components/agora_component.js';
 import { h } from '../../ui/dom.js';
 import { LANGUAGES } from '../../transcription/transcriber.js';
-import { createTile, paintTile } from './tile.js';
-import { audioLevelsOf, paintVoice } from '../../conference/audio_levels.js';
+import { createTile, paintTile } from '../../vendor/ultima-componentes/video-tile/video-tile.js';
+import { audioLevelsOf, paintVoice } from '../../vendor/ultima-componentes/audio-level/audio-levels.js';
 
 const T_STATUS = {
     waiting: 'Esperando o microfone…',

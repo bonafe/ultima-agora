@@ -1,0 +1,18 @@
+{
+  "unavailable": "A transcrição não está disponível aqui.",
+  "offline": "Transcrição indisponível: sem ligação com um servidor de colaboração.",
+  "waiting": "{count} trecho(s) aguardando conexão para serem enviados.",
+  "older": "Trechos anteriores",
+  "notFound": "Nada encontrado.",
+  "empty": "Ninguém foi transcrito ainda.",
+  "you": "Você",
+  "pending": "Pendente",
+  "search": "Buscar na transcrição",
+  "searchHint": "Buscar…",
+  "copy": "Copiar",
+  "copied": "Copiado",
+  "copyFailed": "Não foi possível copiar",
+  "download": "Baixar .txt",
+  "log": "Transcrição das chamadas",
+  "fileName": "transcricao-{date}.txt"
+}

@@ -1,8 +1,8 @@
-import { spectrumBars } from '../shared/spectrum-bars/spectrum.js';
+import { spectrumBars } from '../spectrum-bars/spectrum.js';
 
 //How loud each person of the call is, right now, measured on THIS device from the audio it already has (my microphone and
 //what arrives from the others). Nothing is sent anywhere. One monitor per room, running only while someone watches and I am
-//in the call. Works with any ConferenceRoom: it reads participants and localAudioTrack.
+//in the call. `room`: { joined, localAudioTrack, participants: [{ self, mic, stream, user: { id } }] }.
 const TICK_MS = 90;
 const FLOOR = 0.015;             // below this it is background noise
 const FULL = 0.2;                // an RMS this high is "as loud as it gets"

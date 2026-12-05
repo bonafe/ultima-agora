@@ -1,6 +1,6 @@
 //Adapter: the shared <node-graph> as a workspace component (the "graph" input and the "selectedNode" output).
 import { AgoraComponent } from '../../core/components/agora_component.js';
-import '../../shared/node-graph/node-graph.js';
+import '../../vendor/ultima-componentes/node-graph/node-graph.js';
 
 export default class UltimaGraph extends AgoraComponent {
     #graph = null;

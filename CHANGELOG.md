@@ -2,6 +2,16 @@
 
 Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions may change behavior.
 
+## Unreleased (portas do docker compose)
+
+### Changed
+- **`docker compose`: nada sem criptografia fica aberto para a rede** (R-SEG-8). A porta 8080 (HTTP) responde só na própria máquina (`127.0.0.1`) e a 8787 (`agora-sync`) deixou de ser publicada. De outras máquinas, use `https://<endereço>:8443`; quem usava `http://<endereço>:8080` ou a 8787 precisa trocar. Aplica-se com `docker compose up -d`.
+
+## Unreleased (segurança pós-quântica: proposta)
+
+### Added
+- **Capítulo 16 da especificação** (`16-seguranca-pos-quantica.md`) e decisão D-45 (em aberto): o que já é pós-quântico hoje, o que não é, e o modo obrigatório proposto. Só documentação.
+
 ## Unreleased (escuta ao vivo)
 
 ### Added

@@ -13,7 +13,8 @@
 services:
   app:
     build: ./docker/proxy
-    ports: ["8080:80", "8443:443"]
+    # Whatever leaves this machine is encrypted: plain http answers on loopback only (R-SEG-8).
+    ports: ["127.0.0.1:8080:80", "8443:443"]
     environment:
       AGORA_HOSTS: ${AGORA_HOSTS:-}
     volumes:
@@ -22,7 +23,6 @@ services:
     depends_on: [sync]
   sync:
     build: ./server/agora-sync
-    ports: ["8787:8787"]
     environment:
       AGORA_DEV_AUTH: "1"
       # Optional STUN/TURN for calls between different networks, e.g.

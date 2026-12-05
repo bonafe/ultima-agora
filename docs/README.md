@@ -51,6 +51,7 @@ A especificação tem 15 capítulos; o [índice](especificacao/00-indice.md) lis
 | O que um agente ou um comando de voz pode fazer? | [08 Agentes](especificacao/08-agentes.md) e [15 Comandos por voz](especificacao/15-comandos-por-voz.md) |
 | Papéis, permissões, API, armazenamento | [09 Backend e permissões](especificacao/09-backend-persistencia-permissoes.md) |
 | Gravação, webhooks, escala | [14 Mídia e integração](especificacao/14-midia-e-integracao.md) |
+| A segurança pós-quântica é obrigatória? O que ela protege? | [16 Segurança pós-quântica](especificacao/16-seguranca-pos-quantica.md) |
 | Por que foi decidido assim? | [12 Decisões](especificacao/12-decisoes-em-aberto.md): cada `D-nn`, com as alternativas |
 
 ## Convenções

@@ -2,6 +2,12 @@
 
 Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions may change behavior.
 
+## Unreleased (chamada: áudio e texto juntos)
+
+### Changed
+- **Se as pessoas te ouvem e a transcrição está ligada, o texto vai junto.** Saíram as opções "Enviar à chamada" (Escuta) e "só comandos" (barra de voz). Comandos falados na chamada também entram na transcrição. Com o microfone da chamada desligado, ou fora dela, o texto continua só no aparelho.
+- Na Escuta, cada trecho tem um cabeçalho colorido: laranja para o que foi enviado, cinza para o que ficou no aparelho.
+
 ## Unreleased (portas do docker compose)
 
 ### Changed

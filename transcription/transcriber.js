@@ -25,7 +25,6 @@ export class Transcriber {
     #track = null;
     #listeners = new Set();
     #utterances = new Set();
-    #sendToLog = true;
     #entries = [];
     #version = 0;
     #nextEntry = 1;
@@ -66,9 +65,6 @@ export class Transcriber {
     //What the person just said, once per finished utterance and only their own speech: { text, startedAt, durationMs, language }.
     //This is how voice commands listen (they never see anyone else's words).
     onUtterance(fn) { this.#utterances.add(fn); return () => this.#utterances.delete(fn); }
-    //false = the text is used locally (commands) and is NOT sent to the call transcript (R-TRANS-4)
-    get sendToLog() { return this.#sendToLog; }
-    setSendToLog(value) { this.#sendToLog = value !== false; this.#set({ version: this.#version + 1 }); }
     #set(patch) {
         const before = `${this.#state}|${this.#progress}|${this.#error}|${this.#enabled}|${this.#version}`;      // disable() changes #version too
         if ('state' in patch) this.#state = patch.state;
@@ -183,7 +179,7 @@ export class Transcriber {
                 onSegment: ({ text, startedAt, durationMs }) => {
                     const utterance = { text, startedAt, durationMs, language: this.#language };
                     for (const fn of [...this.#utterances]) { try { fn(utterance); } catch (e) { console.error('[transcriber] utterance listener error:', e); } }
-                    const toCall = fromCall && this.#sendToLog && this.#client.canWrite;
+                    const toCall = fromCall && this.#client.canWrite;      // what the others hear is also written down (R-TRANS-1)
                     if (toCall) this.#client.send(text, { startedAt, language: this.#language, durationMs });
                     if (!this.#enabled) return;
                     this.#entries = [...this.#entries, { id: this.#nextEntry++, ...utterance, destinations: toCall ? ['call'] : [] }].slice(-MAX_ENTRIES);

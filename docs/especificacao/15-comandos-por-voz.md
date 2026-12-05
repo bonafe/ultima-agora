@@ -124,7 +124,7 @@ A frase é fala transcrita; merece cuidado. Decisão **D-44**:
   (há testes que garantem). A chave de uma API externa fica só no servidor.
 - **Quem opera decide o destino.** Apontar `AGORA_MODEL_URL` para um serviço externo é uma escolha explícita de quem hospeda, e a frase
   vai para lá. Instalações com dados restritos devem usar apenas serviço do próprio operador (ADR 003 do Inteligência Aberta).
-- O interruptor "só comandos" faz a frase ser usada **localmente** sem entrar na transcrição da chamada.
+- Em chamada com o microfone ligado, o comando falado entra na transcrição como qualquer fala, porque todos o ouviram (R-TRANS-1). Com o microfone da chamada desligado, a frase fica no aparelho.
 
 ## 15.7 Requisitos
 

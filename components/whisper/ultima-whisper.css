@@ -15,12 +15,13 @@
 #where { margin: 0; padding: .35rem .75rem; font-size: .78rem; opacity: .8; border-bottom: 1px solid var(--agora-border, #ccc); }
 #log { flex: 1; overflow: auto; padding: .6rem .75rem; }
 .empty { opacity: .6; text-align: center; margin-top: 1.5rem; line-height: 1.5; }
-.entry { margin: 0 0 .6rem; padding-left: .6rem; border-left: 3px solid #8886; line-height: 1.4; overflow-wrap: anywhere; }
-.entry.out { border-left-color: var(--agora-accent, #2a6df4); }
-.entry header { display: flex; gap: .5rem; align-items: baseline; font-size: .76rem; opacity: .85; }
-.entry p { margin: .1rem 0 0; }
+.entry { margin: 0 0 .6rem; border: 1px solid #8886; border-radius: .4rem; overflow: hidden; line-height: 1.4; overflow-wrap: anywhere; }
+.entry.out { border-color: #b45309; }
+/* what left this device: orange; what stayed: grey (white text is readable on both) */
+.entry header { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; padding: .2rem .55rem; font-size: .76rem; background: #6b7280; color: #fff; }
+.entry.out header { background: #b45309; }
+.entry p { margin: 0; padding: .3rem .55rem; }
 .tag { font-weight: 700; }
-.entry.out .tag { color: var(--agora-accent, #2a6df4); }
 :focus-visible { outline: 2px solid var(--agora-accent, #2a6df4); outline-offset: 1px; }
 :disabled { opacity: .5; cursor: default; }
 @media (pointer: coarse) { button { min-height: 2.75rem; } }

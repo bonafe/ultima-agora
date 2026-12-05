@@ -1866,7 +1866,7 @@ test('voice bar: "quais comandos" lists them, a viewer is refused, and the switc
     bar.remove();
 });
 
-test('voice bar: the switch turns the transcription on for commands only, and off again', async () => {
+test('voice bar: the switch turns the transcription on (what the call hears is written down), and off again', async () => {
     const sent = [];
     let onSegment = null;
     const room = { on: () => () => {}, joined: true, localAudioTrack: {}, setTranscribing() {} };
@@ -1876,7 +1876,7 @@ test('voice bar: the switch turns the transcription on for commands only, and of
     q('#listen').click(); await wait(50);
     assert(service.enabled && transcriber.enabled && q('#listen').getAttribute('aria-pressed') === 'true');
     onSegment({ text: 'Ágora, adiciona uma tabela', startedAt: 1, durationMs: 800 }); await wait(40);
-    assert(workspace.instances().length === 1 && sent.length === 0, 'commands only: nothing went to the call transcript');
+    assert(workspace.instances().length === 1 && sent.length === 1, 'heard in the call, so written down too');
     assert(/Adicionei/.test(q('#message').textContent));
     q('#listen').click(); await wait(20);
     assert(!service.enabled && !transcriber.enabled, 'off: the voice stops listening, and the transcription it started stops with it');
@@ -2979,15 +2979,16 @@ test('transcriber: it lists what it heard with where each text went, and forgets
     const { room, engine } = fakeCall();
     const sent = [];
     const client = new TranscriptClient({ me: { id: 'me', name: 'Eu' }, send: r => { sent.push(r); return true; } });
-    const transcriber = new Transcriber({ engine, client, room, storage: memoryStorage() });
+    const transcriber = new Transcriber({ engine, client, room, storage: memoryStorage(), openMicrophone: async () => ({ id: 'own', stop() {} }) });
     room.localAudioTrack = { id: 'mic' };
     await transcriber.enable();
     const options = engine.sessions[0].options;
     options.onState('speaking');
     assert(transcriber.state === 'speaking', 'a voice is being heard');
     options.onSegment({ text: 'primeira', startedAt: 1, durationMs: 500 });
-    transcriber.setSendToLog(false);
-    options.onSegment({ text: 'segunda', startedAt: 2, durationMs: 500 });
+    room.localAudioTrack = null; room.changed();                         // the call microphone goes off
+    assert(await untilTrue(() => engine.sessions.length === 2), 'goes on with its own microphone');
+    engine.sessions[1].options.onSegment({ text: 'segunda', startedAt: 2, durationMs: 500 });
     const [first, second] = transcriber.entries;
     assert(first.text === 'primeira' && first.destinations.join() === 'call', 'sent to the call');
     assert(second.text === 'segunda' && second.destinations.length === 0 && sent.length === 1, 'local only: marked as staying here, and really not sent');
@@ -3093,7 +3094,7 @@ test('whisper component: shows the state live, each heard text with its destinat
     const { room, engine } = fakeCall();
     room.localAudioTrack = { id: 'mic' };
     const client = new TranscriptClient({ me: { id: 'me', name: 'Eu' }, send: () => true });
-    const transcriber = new Transcriber({ engine, client, room, storage: memoryStorage() });
+    const transcriber = new Transcriber({ engine, client, room, storage: memoryStorage(), openMicrophone: async () => ({ id: 'own', stop() {} }) });
     const errors = [], consoleError = console.error;
     console.error = (...args) => { errors.push(args.join(' ')); consoleError(...args); };
     const element = document.createElement('ultima-whisper');
@@ -3114,8 +3115,10 @@ test('whisper component: shows the state live, each heard text with its destinat
     assert(entry.classList.contains('out') && /chamada/.test(entry.querySelector('.tag').textContent), 'marked as sent to the call');
     assert(entry.querySelector('p').textContent === 'vamos ver a <b>tabela</b>' && !entry.querySelector('b'), 'shown as text, never markup');
 
-    $('#send').checked = false; $('#send').dispatchEvent(new Event('change'));
-    engine.sessions[0].options.onSegment({ text: 'só para mim', startedAt: Date.now(), durationMs: 500 });
+    assert(!$('#send'), 'there is no way to be heard and leave the text out');
+    room.localAudioTrack = null; room.changed();
+    assert(await untilTrue(() => engine.sessions.length === 2), 'goes on with its own microphone');
+    engine.sessions[1].options.onSegment({ text: 'só para mim', startedAt: Date.now(), durationMs: 500 });
     entry = element.rootNode.querySelectorAll('.entry')[1];
     assert(!entry.classList.contains('out') && /Só aqui/.test(entry.querySelector('.tag').textContent), 'marked as staying on this device');
 
@@ -3773,7 +3776,7 @@ test('voice: a pending question expires, a low-confidence call is asked back, an
     assert((await fast.handle('agora quais comandos')).type === 'done', 'the limit is per minute');
 });
 
-test('voice: enable() listens only to the person\'s own speech and disable() stops; the log can be left out', async () => {
+test('voice: enable() listens only to the person\'s own speech and disable() stops; what the call hears is transcribed', async () => {
     const workspace = await voiceWorkspace();
     const sent = [];
     const client = { canWrite: true, send: (text) => sent.push(text) };
@@ -3787,10 +3790,9 @@ test('voice: enable() listens only to the person\'s own speech and disable() sto
     onSegment({ text: 'Ágora, adiciona uma tabela', startedAt: 1, durationMs: 1000 });
     await wait(20);
     assert(workspace.instances().length === 1 && sent.length === 1, 'by default the sentence is also transcribed');
-    transcriber.setSendToLog(false);
     onSegment({ text: 'Ágora, adiciona notas', startedAt: 2, durationMs: 1000 });
     await wait(20);
-    assert(workspace.instances().length === 2 && sent.length === 1, 'commands-only: used locally, not sent to the call transcript');
+    assert(workspace.instances().length === 2 && sent.length === 2, 'a command said aloud in the call is transcribed like anything else');
     service.disable();
     onSegment({ text: 'Ágora, adiciona um grafo', startedAt: 3, durationMs: 1000 });
     await wait(20);

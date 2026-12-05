@@ -33,7 +33,6 @@ export default class UltimaWhisper extends AgoraComponent {
             this.#started = !transcriber.enabled;
             if (transcriber.enabled) transcriber.disable(); else transcriber.enable();
         });
-        root.querySelector('#send').addEventListener('change', event => transcriber.setSendToLog(event.target.checked));
         this.#stop = transcriber.onChange(() => this.#paint());
         this.#paint();
     }
@@ -67,13 +66,10 @@ export default class UltimaWhisper extends AgoraComponent {
         toggle.textContent = transcriber.enabled ? 'Desligar' : transcriber.inCall ? 'Ligar escuta' : 'Ligar microfone';
         toggle.setAttribute('aria-pressed', String(transcriber.enabled));
         toggle.disabled = !transcriber.supported || (transcriber.inCall && !transcriber.canWrite);
-        const send = root.querySelector('#send');
-        send.checked = transcriber.sendToLog;
-        send.disabled = !transcriber.canWrite;
         root.querySelector('#where').textContent = !transcriber.inCall ? 'Fora de chamada: o texto fica só neste aparelho.'
             : !transcriber.callMicOn ? 'Microfone da chamada desligado: ninguém te ouve, e o texto fica só neste aparelho.'
-            : transcriber.sendToLog && transcriber.canWrite ? 'Microfone da chamada ligado: o que você disser é enviado.'
-            : 'Em chamada, sem enviar: o texto fica só neste aparelho.';
+            : transcriber.canWrite ? 'Microfone da chamada ligado: o que você disser é enviado.'
+            : 'Seu papel não permite escrever na transcrição: o texto fica só neste aparelho.';
 
         const log = root.querySelector('#log');
         const keepBottom = this.#sticky;

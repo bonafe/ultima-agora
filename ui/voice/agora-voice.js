@@ -40,7 +40,6 @@ export class AgoraVoice extends ReactiveComponent {
         super.onLoad();
         this.#$('#line').addEventListener('submit', event => { event.preventDefault(); this.#submit(); });
         this.#$('#listen').addEventListener('click', () => this.#toggleListening());
-        this.#$('#only-commands').addEventListener('change', event => this.#workspace?.transcriber?.setSendToLog(!event.target.checked));
         this.#$('#show-commands').addEventListener('click', () => this.#toggleCommands());
         if (this.#service) this.#attach();
         else this.#paint();
@@ -74,7 +73,6 @@ export class AgoraVoice extends ReactiveComponent {
             this.#paint();
             return;
         }
-        transcriber.setSendToLog(!this.#$('#only-commands').checked);
         if (!transcriber.enabled) {                               // the same switch as "Transcrever minha fala" and the Escuta window
             await transcriber.enable();
             this.#startedTranscriber = transcriber.enabled;

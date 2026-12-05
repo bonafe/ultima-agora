@@ -1,0 +1,4 @@
+:host { display: block; block-size: 1.5rem; inline-size: 2rem; color: var(--bars-color, currentColor); }
+#bars { display: flex; align-items: flex-end; gap: 8%; block-size: 100%; }
+i { flex: 1; block-size: 8%; background: currentColor; border-radius: 1px; transition: block-size 90ms linear; }
+@media (prefers-reduced-motion: reduce) { i { transition: none; } }

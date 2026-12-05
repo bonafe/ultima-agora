@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent / "verificar_publicacao.py"
-FLUXO_OK = "          cp -r index.html app.html hospedar.html comandos.html sw.js precache.json site core collaboration conference transcription recording voice components ui vendor adapters _site/\n"
+FLUXO_OK = "          cp -r index.html app.html hospedar.html comandos.html sw.js precache.json site core collaboration conference transcription recording voice components shared ui vendor adapters _site/\n"
 
 
 def rodar(arquivos: dict):

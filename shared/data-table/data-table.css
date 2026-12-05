@@ -1,0 +1,16 @@
+:host { display: block; height: 100%; overflow: auto; color: var(--table-text, inherit); }
+#empty { margin: 0; padding: 1rem; opacity: .65; }
+#empty[hidden] { display: none; }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: start; padding: .35rem .6rem; border-bottom: 1px solid var(--table-border, #ccc); }
+th { position: sticky; top: 0; background: var(--table-surface, Canvas); cursor: pointer; user-select: none; white-space: nowrap; }
+th[aria-sort="ascending"]::after { content: " ▲"; font-size: .7em; }
+th[aria-sort="descending"]::after { content: " ▼"; font-size: .7em; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: color-mix(in srgb, var(--table-accent, #2a6df4) 10%, transparent); }
+tbody tr[aria-selected="true"] { background: color-mix(in srgb, var(--table-accent, #2a6df4) 28%, transparent); }
+tr:focus-visible, th:focus-visible { outline: 2px solid var(--table-accent, #2a6df4); outline-offset: -2px; }
+
+/* The box is narrow (a phone, a small panel): denser cells; the table scrolls sideways instead of squeezing the columns */
+@container (max-width: 420px) { table { min-width: max-content; font-size: .82rem; } th, td { padding: .3rem .45rem; } }
+@media (pointer: coarse) { th, td { block-size: 44px; } }

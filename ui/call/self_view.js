@@ -1,7 +1,7 @@
 //What the others get from me, shown only to me and very small: my camera while it is on and bars that move with my
 //microphone. Used inside my circle in the header and in the phone's call mini-bar.
 import { h } from '../dom.js';
-import { BARS } from '../../conference/spectrum.js';
+import { BARS } from '../../shared/spectrum-bars/spectrum.js';
 
 export const SELF_VIEW_CSS = new URL('./self_view.css', import.meta.url).href;
 

@@ -1,4 +1,4 @@
-//Minimal, safe Markdown renderer for notes. Everything is HTML-escaped first and only a fixed set of
+// Minimal, safe Markdown renderer. Everything is HTML-escaped first and only a fixed set of
 //constructs is turned back into tags, so no user input reaches the DOM as markup.
 //Supports: # headings, - / * / 1. lists, ``` code blocks, **bold**, *italic*, `code`, [text](http(s) url).
 

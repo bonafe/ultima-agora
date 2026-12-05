@@ -1,5 +1,5 @@
 import { AgoraComponent } from '../../core/components/agora_component.js';
-import { renderMarkdown } from '../markdown/markdown.js';
+import { renderMarkdown } from '../../shared/markdown-view/markdown.js';
 
 const SAVE_DELAY_MS = 400;      //typing is coalesced so that one undo step is a burst of typing, not a letter
 

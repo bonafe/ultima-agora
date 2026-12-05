@@ -13,6 +13,7 @@ CHROME="${CHROME:-$(command -v google-chrome || command -v chromium || command -
 
 tools/gerar_precache.py --check || exit 1       # the offline app cache must list every runtime file
 tools/verificar_acoplamento.py || exit 1        # no Yjs outside collaboration/, no domain terms in the core
+tools/copiar_componentes.py --check || exit 1       # shared/ is an untouched, up-to-date copy of ../ultima-componentes
 tools/verificar_publicacao.py || exit 1         # everything the app imports is published (Pages) and cached offline
 tools/verificar_portas.py || exit 1             # docker compose: plain http never leaves this machine (R-SEG-8)
 python3 -B tools/test_verificar_portas.py >/dev/null 2>&1 || { echo "the port checker itself is broken" >&2; exit 1; }
@@ -30,7 +31,7 @@ BROWSER=$!
 trap 'kill $SERVER $BROWSER 2>/dev/null; rm -rf "$PROFILE"' EXIT
 
 TITLE=""
-for _ in $(seq 1 120); do
+for _ in $(seq 1 240); do                  # up to two minutes
     TITLE=$(curl -s "http://localhost:$DEBUG_PORT/json" 2>/dev/null | python3 -c '
 import sys, json
 try:

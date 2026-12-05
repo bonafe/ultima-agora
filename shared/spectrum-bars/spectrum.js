@@ -1,5 +1,4 @@
-//How much sound there is in each frequency band, for a tiny bar display. Adapted from ../musica
-//(src/html/js/dominio/sinal/analisador_espectro.js, commit 1cdd4ed, same author): keep the two in step.
+// How much sound there is in each frequency band, for a tiny bar display. Pure: no DOM, no Web Audio.
 export const BARS = 5;
 const FROM_HZ = 100, TO_HZ = 4000;       // from the low end of a voice to the brightness of consonants
 const FLOOR_DB = -60, CEILING_DB = -12;

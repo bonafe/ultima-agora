@@ -159,7 +159,7 @@ test('B4/B5 table → "mostrar como grafo" → linked graph (one undo step); sel
     assert(await until(() => carlos.workspace.bus.list().length === 2 && carlos.workspace.instances().length === 3), 'Carlos sees the whole composition');
     await sleepMs(600);
 
-    const nodes = [...carlos.element(graph).rootNode.querySelectorAll('.node')];
+    const nodes = [...carlos.element(graph).rootNode.querySelector('node-graph').shadowRoot.querySelectorAll('.node')];
     assert(nodes.length === 4, `Carlos' graph shows ${nodes.length} nodes`);
     nodes[1].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await sleepMs(200);

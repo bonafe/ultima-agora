@@ -1,4 +1,4 @@
-import { spectrumBars } from './spectrum.js';
+import { spectrumBars } from '../shared/spectrum-bars/spectrum.js';
 
 //How loud each person of the call is, right now, measured on THIS device from the audio it already has (my microphone and
 //what arrives from the others). Nothing is sent anywhere. One monitor per room, running only while someone watches and I am

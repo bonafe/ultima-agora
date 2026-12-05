@@ -2,6 +2,12 @@
 
 Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions may change behavior.
 
+## Unreleased (componentes compartilhados)
+
+### Changed
+- Tabela, grafo, Markdown e barras de frequência passaram para o repositório `ultima-componentes` (MIT); a Ágora usa uma cópia rastreável em `shared/`.
+- A tabela ordena pelo idioma da página.
+
 ## Unreleased (janelas só minhas e pessoa como componente)
 
 ### Added

@@ -22,6 +22,7 @@ Like UltimaJS: vanilla JavaScript, native ES modules, **no build step, no npm de
 
 ## Layout
 
+- `shared/` — traceable copy of `../ultima-componentes` (components that depend only on UltimaJS). **Do not edit here**: change the origin and run `tools/copiar_componentes.py` (`--check` runs in `tests/run.sh`). The Agora wraps them in `components/` adapters (manifest, ports, document config).
 - `vendor/ultima/` — copy of the UltimaJS core. **Do not edit here**: change `../ultima` and re-copy (see `vendor/ultima/README.md`).
 - `core/components/` — `mix.js` (re-export of UltimaJS `mix()`, D-02) and `agora_component.js`.
 - `core/registry/` — manifest validation and `ComponentRegistry`.

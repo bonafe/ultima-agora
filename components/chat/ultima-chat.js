@@ -1,6 +1,6 @@
 import { AgoraComponent } from '../../core/components/agora_component.js';
 import { h } from '../../ui/dom.js';
-import { renderMarkdown } from '../markdown/markdown.js';
+import { renderMarkdown } from '../../shared/markdown-view/markdown.js';
 import { colorFor } from '../../collaboration/presence/presence.js';
 
 const timeOf = iso => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });

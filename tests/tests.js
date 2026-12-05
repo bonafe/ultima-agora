@@ -1,6 +1,6 @@
 import { createTile, paintTile } from '../components/conference/tile.js';
 import { PrivateWindows } from '../ui/mine/private_windows.js';
-import { spectrumBars } from '../conference/spectrum.js';
+import { spectrumBars } from '../shared/spectrum-bars/spectrum.js';
 import { createSelfView } from '../ui/call/self_view.js';
 import { AudioLevels, levelOf, paintVoice } from '../conference/audio_levels.js';
 import { ReactiveComponent } from '../vendor/ultima/reactive_component.js';
@@ -48,10 +48,10 @@ import { Recorder, RecorderError, pickMime } from '../recording/recorder.js';
 import { CallRecorder } from '../recording/call_recorder.js';
 import { TypeRegistry, registerCoreTypes } from '../core/connections/types.js';
 import { BusError } from '../core/connections/bus.js';
-import { layoutGraph } from '../components/graph/ultima-graph.js';
-import { parseCsv } from '../components/table/ultima-table.js';
+import { layoutGraph } from '../shared/node-graph/layout.js';
+import { parseCsv } from '../shared/data-table/csv.js';
 import { MemoryBackend } from '../collaboration/providers/indexeddb_persistence.js';
-import { renderMarkdown } from '../components/markdown/markdown.js';
+import { renderMarkdown } from '../shared/markdown-view/markdown.js';
 import { registerCoreComponents } from '../components/catalog.js';
 import '../ui/workspace/agora-workspace.js';
 import { boxSize } from '../core/components/box.js';
@@ -700,7 +700,7 @@ test('view: a source on a background tab still feeds what is connected to it', a
     workspace.bus.connect({ instance: table, port: 'selectedRow' }, { instance: text, port: 'text' });
     const background = view.rootNode.querySelector(`[data-instance-id="${table}"]`);
     assert(background && background.closest('.tabpanel').hasAttribute('hidden'), 'the table must be mounted although its tab is hidden');
-    background.rootNode.querySelector('tbody tr').click();
+    background.rootNode.querySelector('data-table').shadowRoot.querySelector('tbody tr').click();
     await wait(200);
     assert(view.rootNode.querySelector(`[data-instance-id="${text}"]`).rootNode.querySelector('p').textContent.includes('Empresa Alfa'));
 });
@@ -1619,7 +1619,7 @@ test('welcome in the shell: the first visit opens it ready (the table feeds the 
     assert(workspace.title === WELCOME.title && workspace.instances().length === 4, 'first visit: the welcome workspace');
     const view = shell.shadowRoot.querySelector('agora-workspace');
     const graph = view.shadowRoot.querySelector('ultima-graph');
-    assert(graph.rootNode.querySelectorAll('circle').length >= 6, 'the graph shows what the table emits');
+    assert(graph.rootNode.querySelector('node-graph').shadowRoot.querySelectorAll('circle').length >= 6, 'the graph shows what the table emits');
     const notes = [...view.shadowRoot.querySelectorAll('ultima-notes')].find(n => n.shared.getText().startsWith('# Bem-vindo'));
     assert(!notes.rootNode.querySelector('#preview').hidden, 'the guide opens for reading');
     assert((await host.list()).length === 1 && !(await host.get(workspace.id)).seed, 'seeded once');
@@ -2152,7 +2152,7 @@ test('graph layout is deterministic and keeps nodes inside the canvas', () => {
 
 // --- the M2 flow, end to end in the real components ---
 
-const nodesOf = view => [...view.rootNode.querySelectorAll('ultima-graph')].flatMap(g => [...g.rootNode.querySelectorAll('.node')]);
+const nodesOf = view => [...view.rootNode.querySelectorAll('ultima-graph')].flatMap(g => [...(g.rootNode.querySelector('node-graph')?.shadowRoot?.querySelectorAll('.node') ?? [])]);
 
 test('domain-data: a component receives the host client, scoped to its workspace', async () => {
     const registry = new ComponentRegistry();
@@ -2188,7 +2188,7 @@ test('M2 flow: table → action "mostrar como grafo" → linked graph → node s
     await wait(500);
     assert(workspace.bus.list().length === 1 && workspace.bus.list()[0].to.instance === graphId);
     assert(nodesOf(view).length === 4, `graph should show 4 nodes, shows ${nodesOf(view).length}`);
-    const canvas = view.rootNode.querySelector('ultima-graph').rootNode.querySelector('#svg');
+    const canvas = view.rootNode.querySelector('ultima-graph').rootNode.querySelector('node-graph').shadowRoot.querySelector('#svg');
     assert(canvas.getBoundingClientRect().width > 0 && !canvas.hasAttribute('hidden'), 'the graph must be visible, not only present in the DOM');
 
     const text = workspace.addInstance('ultima-text', { target: { panelId: workspace.layout.findPanelOf(graphId), side: 'bottom' } });

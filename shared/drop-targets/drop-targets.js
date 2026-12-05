@@ -1,5 +1,6 @@
 //Where would a dragged window land? One answer for every kind of drag (palette item, tab, window), so the
-//highlight always shows exactly what the drop will do (docs 07, 7.3).
+//highlight always shows exactly what the drop will do.
+//`layout` is the host's model of the panels: { rootId, findPanelOf(id), panel(panelId) -> { tabs: [id] } }.
 //
 //  { panelId, side: 'center' }               add as a tab of the panel (body of the panel)
 //  { panelId, side: 'center', index }        add as a tab at a position (dropped on the tab bar)
@@ -78,7 +79,7 @@ export function dropTargetAt({ area, panels, layout, dragged = null }, x, y) {
     return { panelId, side, rect: side === 'center' ? rect : sideRect(rect, side) };
 }
 
-//What to hand to Workspace.addInstance/moveInstance
+//The part of a target that says where to put the window
 export const placement = target => target.root
     ? { root: true, side: target.side }
     : { panelId: target.panelId, side: target.side, ...(target.index !== undefined ? { index: target.index } : {}) };

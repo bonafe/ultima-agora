@@ -1,0 +1,11 @@
+.float { position: absolute; display: flex; flex-direction: column; pointer-events: auto; min-width: 240px; min-height: 160px; box-sizing: border-box; background: var(--float-surface, #fff); border: 1px solid var(--float-border, #ccc); border-radius: .5rem; box-shadow: 0 .5rem 1.6rem rgb(0 0 0 / .3); }
+.float.moving { box-shadow: 0 .8rem 2.4rem rgb(0 0 0 / .4); }
+.float-bar { border-radius: .5rem .5rem 0 0; display: flex; align-items: center; gap: .4rem; padding: .25rem .4rem .25rem .6rem; background: var(--float-bg, #f4f5f7); border-bottom: 1px solid var(--float-border, #ccc); cursor: grab; touch-action: none; user-select: none; }
+.float.moving .float-bar { cursor: grabbing; }
+.float-bar:focus-visible { outline: 2px solid var(--float-accent, #2a6df4); outline-offset: -2px; }
+.float-grip { opacity: .5; }
+.float-title { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.float-btn { font: inherit; border: 0; background: transparent; color: inherit; cursor: pointer; padding: .15rem .4rem; border-radius: .25rem; }
+.float-btn:hover { background: var(--float-border, #ccc); }
+.float-body { border-radius: 0 0 .5rem .5rem; flex: 1; min-height: 0; overflow: auto; position: relative; }
+.float-body > * { box-sizing: border-box; min-height: 100%; }

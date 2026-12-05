@@ -17,7 +17,8 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 ORIGEM = RAIZ.parent / "ultima-componentes"
 DESTINO = RAIZ / "shared"
-PASTAS = ["base", "spectrum-bars", "markdown-view", "data-table", "node-graph"]
+PASTAS = ["base", "spectrum-bars", "markdown-view", "data-table", "node-graph",
+          "float-window", "window-bar", "drop-targets"]
 
 
 def arquivos(base: Path):

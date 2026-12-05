@@ -8,15 +8,19 @@ import { PRIVATE_TYPES } from '../mine/private_windows.js';
 import { ReactiveComponent } from '../../vendor/ultima/reactive_component.js';
 import { h } from '../dom.js';
 import { COMPONENT_MIME } from '../palette/agora-palette.js';
-import { dropTargetAt, placement } from './drop_targets.js';
-import { createFloatFrame } from './float_frame.js';
-import { openPopout, openPip, pipSupported } from './popout.js';
-import { buildCompactBar, buildSheet } from './compact_bar.js';
+import { dropTargetAt, placement } from '../../shared/drop-targets/drop-targets.js';
+import { createFloatFrame } from '../../shared/float-window/float-frame.js';
+import { openPopout, openPip, pipSupported } from '../../shared/float-window/popout.js';
+import { buildCompactBar, buildSheet } from '../../shared/window-bar/window-bar.js';
 import { flattenTree } from '../../core/workspace/layout.js';
 
 const COMPACT_AT = 720;             //px of the workspace's own width below which it shows one window at a time (R-LAY-13)
 const DRAG_THRESHOLD = 5;           //px before a press on a tab becomes a drag
 const MENU_ITEMS = [['right', 'Dividir à direita'], ['bottom', 'Dividir abaixo'], ['left', 'Dividir à esquerda'], ['top', 'Dividir acima']];
+
+//The colours a detached window takes from the workspace
+const POPOUT_THEME = { copy: ['--agora-bg', '--agora-surface', '--agora-border', '--agora-text', '--agora-accent', '--agora-danger'],
+    bg: '--agora-bg', surface: '--agora-surface', border: '--agora-border', text: '--agora-text', accent: '--agora-accent' };
 
 export class AgoraWorkspaceView extends ReactiveComponent {
     #workspace = null;
@@ -486,7 +490,7 @@ export class AgoraWorkspaceView extends ReactiveComponent {
         const w = Math.max(size.w, 520), h = Math.max(size.h, 380);
         const rect = { w, h, x: at ? at.x - w / 2 : window.screenX + 80, y: at ? at.y - 20 : window.screenY + 80 };
         const popout = openPopout({
-            title: label, rect, themeSource: this, open: this.openWindow,
+            title: label, rect, themeSource: this, theme: POPOUT_THEME, open: this.openWindow,
             dockLabel: this.#personal.has(id) ? 'Acoplar ao workspace' : 'Reacoplar ao workspace',
             onHide: this.#personal.has(id) ? () => this.hidePersonal(id) : null,
             onDock: () => this.dock(id),
@@ -512,7 +516,7 @@ export class AgoraWorkspaceView extends ReactiveComponent {
         if (current?.kind === 'window' && current.pip) { current.popout.focus(); return true; }
         const size = current?.frame?.rect ?? this.#defaultRect(id);
         const popout = await openPip({
-            title: label, rect: { w: Math.min(Math.max(size.w, 320), 480), h: Math.min(Math.max(size.h, 220), 360) }, themeSource: this,
+            title: label, rect: { w: Math.min(Math.max(size.w, 320), 480), h: Math.min(Math.max(size.h, 220), 360) }, themeSource: this, theme: POPOUT_THEME,
             ...(this.requestPip ? { request: this.requestPip } : {}),
             dockLabel: this.#personal.has(id) ? 'Acoplar ao workspace' : 'Reacoplar ao workspace',
             onHide: this.#personal.has(id) ? () => this.hidePersonal(id) : null,
@@ -592,6 +596,7 @@ export class AgoraWorkspaceView extends ReactiveComponent {
             onStartRename: id => { this.#renaming = id; this.#queuePaint(); },
             onRename: (id, label) => { this.#renaming = null; try { workspace.setLabel(id, label); } catch (error) { console.error('[agora-workspace] rename failed:', error); } this.#queuePaint(); },
             onRemove: id => { try { workspace.removeInstance(id); } catch (error) { console.error('[agora-workspace] close failed:', error); } },
+            texts: { add: '＋ Adicionar componente' },
             onAdd: () => { this.#sheet = false; this.#queuePaint(); this.dispatchEvent(new CustomEvent('compact-add', { bubbles: true, composed: true })); },
         });
     }

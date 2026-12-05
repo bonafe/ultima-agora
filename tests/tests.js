@@ -41,7 +41,7 @@ import { createInterpreter } from '../voice/interpreters/select.js';
 import { VoiceCommandService } from '../voice/service.js';
 import { TranscriptClient } from '../collaboration/providers/transcript_client.js';
 import { uuid } from '../core/ids.js';
-import { createFloatFrame } from '../ui/workspace/float_frame.js';
+import { createFloatFrame } from '../shared/float-window/float-frame.js';
 import { CallClient } from '../collaboration/providers/call_client.js';
 import { RecordingApi, RecordingApiError } from '../collaboration/providers/recording_api.js';
 import { Recorder, RecorderError, pickMime } from '../recording/recorder.js';

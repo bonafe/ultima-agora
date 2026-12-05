@@ -1,11 +1,12 @@
 {
  "origem": "github.com/bonafe/ultima-componentes",
- "commit": "3c55c84",
+ "commit": "1939b25",
  "alteracoes_nao_commitadas": false,
  "licenca": "MIT",
  "arquivos": {
   "base/component.js": "56b8e4c202d70d3b118d93e8070eb37a59bd452cfa638b7aac25430690e0111d",
   "base/dom.js": "7dd3fe8543c776141f44305e8a4717edacc1f5e19ee3e563a3b0588cc658d096",
+  "base/texts.js": "c0f40d1bf57da39cf1cf5d118fd9579e73fe40c1d22b27c0570021fe212dca05",
   "spectrum-bars/i18n/en.json": "0da89dcd889c8363a799814adc268f3390e8f0ca259ab533f94d577249ba22bd",
   "spectrum-bars/i18n/pt-BR.json": "b5274e4821ae8911984e3a737a0261e0fff9bb26144aca357a7627c023457cac",
   "spectrum-bars/spectrum-bars.css": "208d17396cbacee603b14511d82c426f0585e2227d5f8e18a86a02c427b789db",
@@ -29,6 +30,16 @@
   "node-graph/layout.js": "c0ca4185bf6602dfeebbbfaa1520e8d3409cf0bb23de3019d59a0f0432066ae9",
   "node-graph/node-graph.css": "b1a3cbbf9f279da397ec32136713ab46b728d581f9cb6d31f93933f0093e9faf",
   "node-graph/node-graph.html": "8be6fb3c779beadd8783e7147c91e6e4e04ed7b221a415114df15c91f10b79f9",
-  "node-graph/node-graph.js": "ef51cb032367bf6342bfea74157db4951aa044ea328973631a9774e3cb6e434f"
+  "node-graph/node-graph.js": "ef51cb032367bf6342bfea74157db4951aa044ea328973631a9774e3cb6e434f",
+  "float-window/float-frame.js": "972b783bf546c86aba2072c4310f94403028808dbb337482521bf43b6dea9dd4",
+  "float-window/float-window.css": "63ffc69e9b486bdb0ba9e783be0ab06944662f1132511006ef4afe40376d7003",
+  "float-window/i18n/en.json": "12abffc383f0cec50a9802217db49df1ec73a6cbd8217cbb8f2e53797e8d73d7",
+  "float-window/i18n/pt-BR.json": "6062f335be94042bfc63cbd8eb4e15729100948efe5056256b9a7f8c16087f8b",
+  "float-window/popout.js": "64d5ab6d83ccbf7f21336d61ff640c2b124e33a70154180e2586e6e440e4bf8d",
+  "window-bar/i18n/en.json": "56b1ab14192889f5ba9f51b0daee48b4b0ea7e32a74549fb5a77664308973b15",
+  "window-bar/i18n/pt-BR.json": "49adaff295fea70b4494713a97f019f9c7e207716fb106acbd16f6dd1b89d80c",
+  "window-bar/window-bar.css": "7676e772a1fb3cecce135981f25c353d5a6e5bf697160bb23b59715ec774d69d",
+  "window-bar/window-bar.js": "9baa1e2494a3e77e02a0ac494743def3f31a51427bbf722f06c083ed875243af",
+  "drop-targets/drop-targets.js": "365581f467ecbdcb5f71aadc65c2cdb003a759689b8140f6f0cef0198ace3b9d"
  }
 }

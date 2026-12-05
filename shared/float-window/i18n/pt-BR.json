@@ -1,0 +1,8 @@
+{
+  "window": "Janela flutuante {title}. Setas movem; Enter: {dock}.",
+  "popout": "Abrir em outra janela do navegador",
+  "hide": "Esconder",
+  "hideHint": "Esconder (continua em segundo plano)",
+  "release": "Solte para abrir em outra janela",
+  "dock": "Reacoplar"
+}

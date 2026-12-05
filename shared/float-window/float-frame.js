@@ -1,21 +1,27 @@
-//A floating window: a frame over the workspace that hosts one live component. Where it is and how big is the
-//person's own view (R-LAY-5): the shared layout keeps the component in its panel.
-import { h } from '../dom.js';
+//A floating window: a frame over an area that hosts one live element. Where it is and how big is the viewer's own
+//business. Styles: float-window.css, to be linked where `layer` lives.
+//  createFloatFrame({ layer, title, rect: { x, y, w, h }, onDock, onPopout, onRaise, onHide, dockLabel, texts })
+import { h } from '../base/dom.js';
+import { loadTexts } from '../base/texts.js';
+
+const textsFor = await loadTexts(import.meta.url);
 
 const MIN_W = 240, MIN_H = 160, KEEP = 80;          //px of the frame that must stay reachable inside the layer
 const STEP = 24;                                     //keyboard move, px
 let topZ = 10;
 
 //layer: the element the frame floats in; rect: { x, y, w, h } relative to it.
-export function createFloatFrame({ layer, title, rect, onDock, onPopout, onRaise, onHide = null, dockLabel = 'Reacoplar ao painel' }) {
+export function createFloatFrame({ layer, title, rect, onDock, onPopout, onRaise, onHide = null, dockLabel = null, texts = {} }) {
+    const t = textsFor(layer, texts);
+    dockLabel ??= t('dock');
     const state = { ...rect };
     let shownTitle = title;
     const titleText = h('span', { class: 'float-title' }, title);
-    const bar = h('div', { class: 'float-bar', style: 'padding-right:16px', tabindex: 0, role: 'group', 'aria-label': `Janela flutuante ${title}. Setas movem; Enter: ${dockLabel.toLowerCase()}.` },
+    const bar = h('div', { class: 'float-bar', style: 'padding-right:16px', tabindex: 0, role: 'group', 'aria-label': t('window', { title, dock: dockLabel.toLowerCase() }) },
         h('span', { class: 'float-grip', 'aria-hidden': 'true' }, '⠿'), titleText,
-        h('button', { type: 'button', class: 'float-btn', title: 'Abrir em outra janela do navegador', 'aria-label': 'Abrir em outra janela do navegador', onClick: () => onPopout() }, '⧉'),
+        h('button', { type: 'button', class: 'float-btn', title: t('popout'), 'aria-label': t('popout'), onClick: () => onPopout() }, '⧉'),
         h('button', { type: 'button', class: 'float-btn', title: dockLabel, 'aria-label': dockLabel, onClick: () => onDock() }, '⇲'),
-        onHide ? h('button', { type: 'button', class: 'float-btn', title: 'Esconder (continua em segundo plano)', 'aria-label': 'Esconder', onClick: () => onHide() }, '–') : null,
+        onHide ? h('button', { type: 'button', class: 'float-btn', title: t('hideHint'), 'aria-label': t('hide'), onClick: () => onHide() }, '–') : null,
     );
     const body = h('div', { class: 'float-body' });
     //The corners use the directional cursors (nw-resize…), not nwse-resize: some Linux cursor themes lack the diagonal
@@ -60,7 +66,7 @@ export function createFloatFrame({ layer, title, rect, onDock, onPopout, onRaise
             state.x = e.clientX - from.x; state.y = e.clientY - from.y; apply();
             outside = e.clientX < 0 || e.clientY < 0 || e.clientX > win.innerWidth || e.clientY > win.innerHeight;
             element.classList.toggle('leaving', outside);
-            titleText.textContent = outside ? 'Solte para abrir em outra janela' : shownTitle;
+            titleText.textContent = outside ? t('release') : shownTitle;
         };
         const up = e => {
             element.classList.remove('moving', 'leaving');

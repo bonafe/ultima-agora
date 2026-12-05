@@ -1,0 +1,10 @@
+{
+  "news": "com novidade",
+  "windows": "Janelas",
+  "all": "Todas as janelas ({count})",
+  "newName": "Novo nome para {name}",
+  "rename": "Renomear {name}",
+  "close": "Fechar {name}",
+  "closeList": "Fechar lista",
+  "add": "＋ Adicionar"
+}

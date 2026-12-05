@@ -1,0 +1,10 @@
+{
+  "news": "has news",
+  "windows": "Windows",
+  "all": "All windows ({count})",
+  "newName": "New name for {name}",
+  "rename": "Rename {name}",
+  "close": "Close {name}",
+  "closeList": "Close list",
+  "add": "＋ Add"
+}

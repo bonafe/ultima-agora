@@ -1,0 +1,8 @@
+{
+  "window": "Floating window {title}. Arrows move; Enter: {dock}.",
+  "popout": "Open in another browser window",
+  "hide": "Hide",
+  "hideHint": "Hide (keeps running)",
+  "release": "Release to open in another window",
+  "dock": "Dock back"
+}

@@ -158,7 +158,7 @@ export class AgoraArt {
     #drawColumns(c, w, h, p) {
         const alpha = 0.2 * (1 - smooth(0.06, 0.26, p)) + 0.16 * smooth(0.84, 0.97, p);
         if (alpha < 0.01) return;
-        const count = w < 700 ? 4 : 7, gap = w / (count + 1), colW = Math.min(46, gap * 0.34), base = h * 0.98, top = h * 0.6;
+        const count = w < 700 ? 4 : 7, gap = w / (count + 1), colW = Math.min(46, gap * 0.34), base = h * 0.98, top = h * 0.76;                 // low enough to stay under the headline and its buttons
         const lift = p < 0.5 ? p * h * 0.25 : (1 - p) * h * 0.25;               // they sink away as the story goes on, and rise back
         for (let i = 0; i < count; i++) {
             const x = gap * (i + 1), y0 = top + lift, y1 = base + lift;

@@ -2,6 +2,18 @@
 
 Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions may change behavior.
 
+## Unreleased (site: honestidade e leitura)
+
+### Added
+- Na landing, uma **imagem do espaço de trabalho** (texto, tabela, grafo e chat com duas pessoas).
+
+### Changed
+- No celular, o cabeçalho passou a ter **todos os links** (antes só restava "Entrar na Ágora").
+- As colunas do fundo ficaram mais baixas e o subtítulo ganhou sombra, para a abertura ficar legível.
+
+### Fixed
+- O passo "Convide" prometia vídeo, voz e chat para quem recebesse o link também no site publicado; agora diz que é preciso **hospedar a Ágora**.
+
 ## Unreleased (componentes compartilhados)
 
 ### Changed

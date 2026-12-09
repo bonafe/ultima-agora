@@ -1,5 +1,5 @@
 {
- "version": "a812fd44a73a74fc",
+ "version": "79b002fcdd6a461a",
  "files": [
   "./",
   "adapters/dev/dev_host.js",
@@ -82,6 +82,7 @@
   "site/art.js",
   "site/landing.css",
   "site/landing.js",
+  "site/workspace.png",
   "transcription/transcriber.js",
   "transcription/whisper/pcm_worklet.js",
   "transcription/whisper/speech.js",

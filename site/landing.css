@@ -41,11 +41,15 @@ main { position: relative; z-index: 1; }
 .chapter.hero { min-height: 100vh; min-height: 100svh; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 1.5rem; }
 .card { max-width: 38rem; padding: clamp(1.4rem, 3vw, 2.4rem); background: var(--glass); border: 1px solid var(--line); border-radius: 24px; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .card.wide { max-width: 64rem; width: 100%; }
+.shot { margin: 0; width: 100%; max-width: 68rem; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, .55); }
+.shot figcaption { margin-top: 1rem; color: var(--ink-soft); font: italic 400 1.1rem/1.5 var(--serif); text-shadow: 0 0 12px rgba(9, 11, 30, .95); }
 .kicker { font: 600 .78rem var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--gold); margin: 0 0 .9rem; }
 h1, h2 { font-family: var(--serif); font-weight: 600; line-height: 1.12; margin: 0 0 1rem; letter-spacing: -.01em; }
 h1 { font-size: clamp(3rem, 10vw, 7.5rem); text-shadow: 0 4px 60px rgba(255, 190, 120, .35); }
 h1 em { font-style: italic; color: var(--gold); }
 h2 { font-size: clamp(1.9rem, 4.4vw, 3.2rem); }
+.hero .lead, .scrollhint { text-shadow: 0 0 12px rgba(9, 11, 30, .95), 0 0 4px rgba(9, 11, 30, .95); }
 .lead { font: 400 clamp(1.15rem, 2.4vw, 1.55rem)/1.5 var(--serif); color: var(--ink-soft); max-width: 40rem; margin: 0; }
 p { margin: 0 0 1rem; color: var(--ink-soft); }
 .card p:last-child { margin-bottom: 0; }
@@ -114,7 +118,14 @@ footer a { color: var(--ink); }
 .doc .steps { margin-top: 1rem; }
 
 @media (max-width: 720px) {
-    .top nav a:not(.button) { display: none; }
+    /* two rows: brand and the main button, then every link */
+    .top { flex-wrap: wrap; row-gap: .55rem; column-gap: .25rem; background: rgba(10, 12, 32, 0.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+    .top.solid { background: rgba(10, 12, 32, 0.88); }
+    .top nav { display: contents; font-size: .8rem; }
+    .top::after { content: ""; order: 1; flex-basis: 100%; height: 0; margin-top: -.55rem; }
+    .top nav a:not(.button) { order: 2; padding: .2rem 0; white-space: nowrap; }
+    .chapter { padding-top: 7.5rem; }
+    .doc main { padding-top: 7.5rem; }
     .brand small { display: none; }
     .chapter.right { justify-content: center; }
 }

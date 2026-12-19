@@ -1,5 +1,5 @@
 {
- "version": "87418a4b9d14785c",
+ "version": "dcf0c9bbc496925c",
  "files": [
   "./",
   "adapters/dev/dev_host.js",
@@ -92,6 +92,7 @@
   "ui/call/agora-call.css",
   "ui/call/agora-call.html",
   "ui/call/agora-call.js",
+  "ui/call/call_memory.js",
   "ui/call/self_view.css",
   "ui/dom.js",
   "ui/inspector/agora-inspector.css",

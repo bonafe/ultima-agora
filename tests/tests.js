@@ -3266,6 +3266,47 @@ test('transcription: Whisper in the browser transcribes real speech end to end (
 
 // --- call sessions and recordings (docs 06, 09) ---
 
+//Bug: a reload (or the phone's browser dropping the tab in the background) left the person out of the call
+test('call memory: after a reload this tab goes back to the call it was in, mic and camera as they were; leaving or time forgets it', async () => {
+    const { CallMemory } = await import('../ui/call/call_memory.js');
+    const store = new Map();
+    const storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
+    let now = 1000;
+    const fakeRoom = () => {
+        const listeners = new Set();
+        const room = { joined: false, mic: false, cam: false,
+            get participants() { return room.joined ? [{ self: true, mic: room.mic, cam: room.cam }] : []; },
+            on: (type, fn) => { listeners.add(fn); return () => listeners.delete(fn); },
+            change() { listeners.forEach(fn => fn()); } };
+        return room;
+    };
+    const memory = () => new CallMemory({ storage, now: () => now, maxAgeMs: 60000 });
+
+    const before = fakeRoom();
+    const stop = memory().watch(before, 'w1');
+    before.joined = true; before.mic = true; before.change();
+    stop();                                                              // the page goes away while in the call
+
+    now += 30000;
+    assert(JSON.stringify(memory().pending('w1')) === JSON.stringify({ mic: true, cam: false }), 'back in, microphone on');
+    const after = fakeRoom();
+    const reloaded = memory();
+    reloaded.watch(after, 'w1');
+    after.change();                                                      // not joined yet: a change must not matter before pending() was read...
+    assert(memory().pending('w1') === null, '...which is why pending() is read first: watching forgets a call the room is not in');
+
+    after.joined = true; after.change();
+    after.joined = false; after.change();                                // "Sair"
+    assert(memory().pending('w1') === null, 'left: forgotten');
+
+    after.joined = true; after.change();
+    now += 61000;
+    assert(memory().pending('w1') === null, 'too long ago: not by itself');
+
+    now += 1; after.change();
+    assert(memory().pending('w2') === null && memory().pending('w1') === null, 'another workspace opened: the call of the first is forgotten');
+});
+
 test('call client: tells the server when I join and leave, remembers the call it put me in, and says it again after a reconnect', () => {
     const sent = [];
     const call = new CallClient({ send: request => { sent.push(request.type); return true; } });

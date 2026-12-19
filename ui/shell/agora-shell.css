@@ -36,6 +36,7 @@ agora-workspace { flex: 1; }
 #settings { font-size: 1.05rem; line-height: 1; padding: .2rem .5rem; }
 #banner { padding: .5rem .75rem; background: color-mix(in srgb, var(--agora-danger) 18%, var(--agora-surface)); border-bottom: 1px solid var(--agora-danger); }
 #banner.warning { background: color-mix(in srgb, #e0a800 22%, var(--agora-surface)); border-color: #e0a800; }
+#banner.info { background: color-mix(in srgb, var(--agora-accent, #2a6df4) 14%, var(--agora-surface)); border-color: var(--agora-accent, #2a6df4); }
 #banner[hidden] { display: none; }
 #peers { display: flex; align-items: center; }
 .peer { width: 1.7rem; height: 1.7rem; margin-left: -.4rem; border-radius: 50%; border: 2px solid var(--agora-surface); display: grid; place-items: center; color: #fff; font-size: .75rem; font-weight: 700; cursor: default; }

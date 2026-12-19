@@ -20,6 +20,7 @@ import { VoiceCommandService } from '../../voice/service.js';
 import { createInterpreter } from '../../voice/interpreters/select.js';
 import { createCommandRegistry } from '../../core/commands/catalog.js';
 import { loadTheme } from '../settings/agora-settings.js';
+import { CallMemory, resumeMediaOnGesture } from '../call/call_memory.js';
 
 const STATUS_TEXT = { synced: 'Salvo', saving: 'Salvando…', error: 'Erro', offline: 'Offline (salvo aqui)', connecting: 'Conectando…' };
 const ROLE_TEXT = { owner: 'Dono', editor: 'Editor', participant: 'Participante', viewer: 'Somente leitura' };
@@ -56,6 +57,7 @@ export class AgoraShell extends ReactiveComponent {
     #selfChip = null;                       // kept between repaints: moving a <video> would pause it
     #selfViews = [];                        // my camera and microphone, in my circle and in the mini-bar
     #callRoom = null;
+    #callMemory = new CallMemory();         // back in the call after a reload (this tab only)
     #compact = false;
     #pipWas = null;                     //was the call window shown before the automatic Picture-in-Picture took it?
     #callFull = false;                  //compact: the call fills the screen (else it is a mini-bar, or hidden)
@@ -70,7 +72,7 @@ export class AgoraShell extends ReactiveComponent {
 
     #$(selector) { return this.rootNode.querySelector(selector); }
 
-    //Shows a message under the toolbar. kind: 'error' | 'warning'
+    //Shows a message under the toolbar. kind: 'error' | 'warning' | 'info'
     notify(message, kind = 'error', action = null) {
         const banner = this.#$('#banner');
         banner.replaceChildren(message, ...(action ? [' ', h('button', { type: 'button', onClick: action.onClick }, action.label)] : []));
@@ -359,6 +361,21 @@ export class AgoraShell extends ReactiveComponent {
         this.#cleanup.push(room.on('change', () => this.#paintCall()), workspace.onRole(() => element.onRole?.(workspace.role)));
         this.#paintCall();
         this.#watchAutoPip(element);
+        //Not awaited: the browser may ask again for the microphone, and the workspace must not wait for the answer
+        this.#rejoinCall(workspace, room).catch(error => this.notify(`Não foi possível voltar para a chamada: ${error.message}`, 'warning'));
+    }
+
+    //The page was reloaded (or the phone's browser dropped the tab) during a call: back in, mic and camera as they were
+    async #rejoinCall(workspace, room) {
+        const wanted = this.#callMemory.pending(workspace.id);
+        this.#cleanup.push(this.#callMemory.watch(room, workspace.id));
+        if (!wanted || room.joined || !room.supported) return;
+        const { errors } = await room.join(wanted);
+        if (this.#callRoom !== room) return;                     // another workspace was opened meanwhile
+        this.#cleanup.push(resumeMediaOnGesture(this.rootNode));
+        if (!this.#compact && !this.#$('agora-workspace').isPersonalShown(CALL_WINDOW)) this.#toggleCall();
+        const trouble = errors.length ? ` ${errors[0].message}` : '';
+        this.notify(`Você voltou para a chamada.${trouble}`, errors.length ? 'warning' : 'info', { label: 'Sair da chamada', onClick: () => { room.leave(); this.notify(''); } });
     }
 
     //Like Google Meet: leaving the tab during a call puts the call in a Picture-in-Picture window (Chrome/Edge calls the

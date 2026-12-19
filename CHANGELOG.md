@@ -5,6 +5,7 @@ Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions 
 ## Unreleased (servidor fora de alcance)
 
 ### Added
+- **De volta à chamada depois de recarregar**: se a página recarregar durante uma chamada (ou o navegador do celular descartar a aba em segundo plano), o app volta sozinho para a chamada, com microfone e câmera como estavam, e avisa, com um botão para sair. Só na mesma aba e até 10 minutos depois; sair da chamada ou abrir outro workspace esquece.
 - Com mais abas do que cabem no painel: um contador **+N** mostra quantas estão fora de vista, as bordas esmaecem do lado onde há mais, a **roda do mouse** rola a barra para o lado, e o menu **⋯** lista **todas as abas** do painel no topo.
 
 ### Fixed

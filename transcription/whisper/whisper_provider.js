@@ -23,8 +23,8 @@ export class WhisperProvider {
     #onProgress = new Set();
 
     //size: 'tiny' | 'base' | 'small'.  threads: > 1 only helps when the page is cross-origin isolated (SharedArrayBuffer).
-    constructor({ size = 'base', modelBase = new URL('../../models/', import.meta.url).pathname, runtimeBase = new URL('../../vendor/whisper/', import.meta.url).href, createWorker = null, AudioContext = globalThis.AudioContext, threads = null } = {}) {
-        this.#o = { size, modelBase, runtimeBase, AudioContext, createWorker: createWorker ?? (() => new Worker(new URL('./whisper_worker.js', import.meta.url), { type: 'module' })) };
+    constructor({ size = 'base', modelBase = new URL('../../models/', import.meta.url).pathname, runtimeBase = new URL('../../vendor/whisper/', import.meta.url).href, createWorker = null, AudioContext = globalThis.AudioContext, threads = null, fetch = (...args) => globalThis.fetch(...args) } = {}) {
+        this.#o = { size, modelBase, runtimeBase, AudioContext, fetch, createWorker: createWorker ?? (() => new Worker(new URL('./whisper_worker.js', import.meta.url), { type: 'module' })) };
         this.#o.threads = threads ?? (globalThis.crossOriginIsolated ? Math.max(1, Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1)) : 1);
     }
 
@@ -50,8 +50,11 @@ export class WhisperProvider {
 
     async #boot() {
         if (!this.supported) throw new TranscriptionError('unsupported', this.unsupportedReason);
-        const probe = await fetch(`${this.#o.modelBase}whisper-${this.#o.size}/config.json`, { method: 'HEAD' }).catch(() => null);
-        if (!probe?.ok) throw new TranscriptionError('no_model', `O modelo de transcrição (whisper-${this.#o.size}) não está instalado neste servidor. Rode tools/baixar_modelo_whisper.py ${this.#o.size}.`);
+        //No answer at all is not a missing model: the server is out of reach (no network, server down, or a self-signed
+        //certificate that changed and must be accepted again)
+        const probe = await this.#o.fetch(`${this.#o.modelBase}whisper-${this.#o.size}/config.json`, { method: 'HEAD' }).catch(() => null);
+        if (!probe) throw new TranscriptionError('unreachable', 'Não foi possível falar com o servidor para buscar o modelo de transcrição. Confira a conexão; se o servidor usa certificado próprio e ele mudou, abra o endereço de novo e aceite o certificado.');
+        if (!probe.ok) throw new TranscriptionError('no_model', `O modelo de transcrição (whisper-${this.#o.size}) não está instalado neste servidor. Rode tools/baixar_modelo_whisper.py ${this.#o.size}.`);
 
         const worker = this.#worker = this.#o.createWorker();
         await new Promise((resolve, reject) => {

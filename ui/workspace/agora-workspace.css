@@ -11,7 +11,14 @@
 .splitter:hover, .splitter:focus-visible { background: var(--agora-accent, #2a6df4); outline: none; }
 .panel { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--agora-surface, #fff); border: 1px solid var(--agora-border, #ccc); box-sizing: border-box; }
 .tabbar { touch-action: none; user-select: none; -webkit-user-drag: none; display: flex; align-items: stretch; background: var(--agora-bg, #f4f5f7); border-bottom: 1px solid var(--agora-border, #ccc); position: relative; }
-.tabs { display: flex; flex: 1; overflow-x: auto; }
+.tabs { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+/* faded edges: there are more tabs on that side */
+.tabs.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+.tabs.more-left { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent); }
+.tabs.more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); }
+.tabbar > .more-tabs { font-size: .85em; font-weight: 600; color: var(--agora-accent, #2a6df4); white-space: nowrap; }
+.tabbar > .more-tabs[hidden] { display: none; }
 .tab { touch-action: none; user-select: none; display: flex; align-items: center; gap: .3rem; padding: 0 .3rem 0 .7rem; border-right: 1px solid var(--agora-border, #ccc); background: transparent; cursor: pointer; white-space: nowrap; }
 .tab[aria-selected="true"] { background: var(--agora-surface, #fff); font-weight: 600; }
 .tab.selected { box-shadow: inset 0 2px 0 var(--agora-accent, #2a6df4); }
@@ -23,6 +30,12 @@ button:focus-visible { outline: 2px solid var(--agora-accent, #2a6df4); outline-
 .menu { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 12rem; padding: .25rem; background: var(--agora-surface, #fff); border: 1px solid var(--agora-border, #ccc); border-radius: .35rem; box-shadow: 0 6px 20px rgb(0 0 0 / .18); }
 .menu button { border: 0; background: transparent; color: inherit; font: inherit; display: block; width: 100%; text-align: left; padding: .4rem .6rem; border-radius: .25rem; }
 .menu button:hover { background: var(--agora-bg, #f4f5f7); }
+.menu { max-height: min(70vh, 28rem); overflow-y: auto; }
+.menu-heading { padding: .3rem .6rem .15rem; font-size: .8em; opacity: .7; }
+.menu .menu-tab { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 22rem; }
+.menu .menu-tab[aria-checked="true"] { font-weight: 600; }
+.menu .menu-tab[aria-checked="true"]::before { content: '✓ '; }
+.menu hr { border: 0; border-top: 1px solid var(--agora-border, #ccc); margin: .25rem 0; }
 .tabpanel { flex: 1; min-height: 0; overflow: auto; position: relative; }
 .tabpanel[hidden] { display: none; }
 .tabpanel > * { box-sizing: border-box; min-height: 100%; }

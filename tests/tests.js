@@ -1032,6 +1032,66 @@ test('view: a personal window floats, goes to another window and hides without l
     frame.remove();
 });
 
+//Bug: with more tabs than fit, the last ones could not be reached (hidden scrollbar, the wheel did not scroll sideways,
+//a repaint reset the strip to the start) — a newly docked call looked like it had no tab at all.
+test('view: with more tabs than fit, "+N" counts the hidden ones, the newest tab is in view, the wheel scrolls and ⋯ lists them all', async () => {
+    const { view, workspace } = await mountView({ width: 760 });
+    const ids = [];
+    for (let i = 0; i < 13; i++) ids.push(workspace.addInstance(i % 2 ? 'ultima-notes' : 'ultima-text'));
+    await wait(400);
+    ids.push(workspace.addInstance('ultima-text'));          //arrives later, like a docked call: it becomes the active tab
+    await wait(300);
+    const strip = view.rootNode.querySelector('.tabs');
+    const more = view.rootNode.querySelector('.more-tabs');
+    assert(strip.scrollWidth > strip.clientWidth, 'the test needs more tabs than fit');
+    assert(!more.hidden && /^\+\d+$/.test(more.textContent) && Number(more.textContent.slice(1)) > 0, `"+N": ${more.hidden ? 'hidden' : more.textContent}`);
+    const inView = id => { const s = strip.getBoundingClientRect(), t = strip.querySelector(`.tab[data-id="${id}"]`).getBoundingClientRect(); return t.left >= s.left - 1 && t.right <= s.right + 1; };
+    const activeId = strip.querySelector('[aria-selected="true"]')?.closest('.tab')?.dataset.id;
+    assert(inView(ids.at(-1)) && strip.classList.contains('more-left'), `the newest (active) tab is scrolled into view: active=${activeId === ids.at(-1) ? 'newest' : ids.indexOf(activeId)} scrollLeft=${strip.scrollLeft} sw=${strip.scrollWidth} cw=${strip.clientWidth} classes=${strip.className}`);
+
+    //a repaint (any document change) keeps the strip where it was
+    const left = strip.scrollLeft;
+    workspace.addInstance('ultima-text', { target: { panelId: workspace.layout.findPanelOf(ids[0]), side: 'right' } });
+    await wait(300);
+    const again = view.rootNode.querySelector('.tabs');
+    assert(Math.abs(again.scrollLeft - left) <= 1, `scroll reset by a repaint: ${again.scrollLeft} vs ${left}`);
+
+    //the wheel scrolls sideways
+    again.scrollLeft = 0;
+    again.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }));
+    assert(again.scrollLeft > 0, 'the wheel moved the strip');
+
+    //⋯ lists every tab of the panel; choosing one shows it
+    view.rootNode.querySelector('.panel-menu').click();
+    const listed = [...view.rootNode.querySelectorAll('.menu .menu-tab')];
+    assert(listed.length === 14 && listed.filter(b => b.getAttribute('aria-checked') === 'true').length === 1, `listed ${listed.length}`);
+    listed[0].click();
+    await wait(100);
+    const strip2 = view.rootNode.querySelector('.tabs');
+    assert(strip2.querySelector(`.tab[data-id="${ids[0]}"] [aria-selected="true"]`), 'the chosen tab is active');
+    const s = strip2.getBoundingClientRect(), t = strip2.querySelector(`.tab[data-id="${ids[0]}"]`).getBoundingClientRect();
+    assert(t.left >= s.left - 1 && t.right <= s.right + 1, 'and scrolled into view');
+    view.remove();
+});
+
+test('view: "Reacoplar" on the floating call puts it in a tab, with or without panels in the workspace', async () => {
+    for (const withPanels of [true, false]) {
+        const { view, workspace } = await mountView();
+        if (withPanels) await addTwo(view, workspace);
+        const park = document.createElement('div');
+        const element = document.createElement('div');
+        element.textContent = 'chamada';
+        park.append(element);
+        view.showPersonal('shell:call', { title: 'Chamada', element, park });
+        await wait(50);
+        view.dock('shell:call');
+        await wait(100);
+        assert(tabLabels(view).includes('Chamada'), `${withPanels ? 'with' : 'without'} panels: tabs are ${JSON.stringify(tabLabels(view))}`);
+        assert(view.rootNode.querySelector('.tabpanel:not([hidden])')?.contains(element), `${withPanels ? 'with' : 'without'} panels: the call is not shown`);
+        view.hidePersonal('shell:call');
+    }
+});
+
 test('view: a personal window docks beside a panel as a tab or a split, only for this person, and never touches the document', async () => {
     const { view, workspace } = await mountView();
     const { a, b } = await addTwo(view, workspace);
@@ -2425,6 +2485,42 @@ test('offline shell: the cache version goes in the registration URL, and offline
         window.fetch = realFetch;
         if (original) Object.defineProperty(navigator, 'serviceWorker', original); else delete navigator.serviceWorker;
     }
+});
+
+//Bug: with the server out of reach (a self-signed certificate that changed), sw.js served the cached app and the browser's
+//certificate page never showed; the transcription then said the model was "not installed".
+test('offline shell: the app tells "no network" from "server out of reach", and ?direto=1 skips the cached copy', async () => {
+    const { checkServer, directUrl } = await import('../core/offline/server_check.js');
+    const ok = async () => new Response(null, { status: 404 });
+    const fail = async () => { throw new TypeError('Failed to fetch'); };
+    assert(await checkServer({ fetch: ok, online: () => true }) === 'ok', 'any HTTP answer means the server is there');
+    assert(await checkServer({ fetch: fail, online: () => false }) === 'offline');
+    assert(await checkServer({ fetch: fail, online: () => true }) === 'unreachable');
+    const direct = new URL(directUrl('https://h:8443/app.html?sync=https://h:8443/sync#/workspace/w1'));
+    assert(direct.searchParams.get('direto') === '1' && direct.searchParams.get('sync') === 'https://h:8443/sync' && direct.hash === '#/workspace/w1', direct.href);
+
+    //sw.js itself, with a fake worker scope: a navigation with ?direto goes to the network untouched (no respondWith)
+    const source = await (await fetch('../sw.js')).text();
+    const handlers = {};
+    const scope = { location: new URL('https://h:8443/sw.js'), addEventListener: (type, fn) => { handlers[type] = fn; } };
+    new Function('self', 'caches', source)(scope, {});
+    const answered = (href, mode) => {
+        let responded = false;
+        handlers.fetch({ request: { url: href, method: 'GET', mode }, respondWith: () => { responded = true; } });
+        return responded;
+    };
+    assert(!answered('https://h:8443/app.html?direto=1', 'navigate'), '?direto=1: the browser handles the navigation');
+    assert(answered('https://h:8443/app.html', 'navigate'), 'a plain navigation keeps the offline fallback');
+    assert(answered('https://h:8443/ui/x.js?direto=1', 'cors'), 'only navigations skip it');
+});
+
+test('transcription: a server out of reach is not reported as a missing model', async () => {
+    const outOfReach = new WhisperProvider({ fetch: async () => { throw new TypeError('Failed to fetch'); }, createWorker: () => { throw new Error('no worker expected'); } });
+    const missing = new WhisperProvider({ fetch: async () => new Response(null, { status: 404 }), createWorker: () => { throw new Error('no worker expected'); } });
+    if (!outOfReach.supported) return;
+    const codeOf = provider => provider.load().then(() => 'loaded', error => error.code);
+    assert(await codeOf(outOfReach) === 'unreachable');
+    assert(await codeOf(missing) === 'no_model');
 });
 
 test('the sync provider reconnects as soon as the browser reports the network is back', async () => {

@@ -2,6 +2,16 @@
 
 Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions may change behavior.
 
+## Unreleased (servidor fora de alcance)
+
+### Added
+- Com mais abas do que cabem no painel: um contador **+N** mostra quantas estão fora de vista, as bordas esmaecem do lado onde há mais, a **roda do mouse** rola a barra para o lado, e o menu **⋯** lista **todas as abas** do painel no topo.
+
+### Fixed
+- Uma aba nova no fim da barra (por exemplo, a chamada acoplada a um painel cheio) ficava fora de vista e parecia não existir; agora a barra rola até ela, e não volta ao começo a cada mudança no workspace.
+- Quando o servidor não responde mas há rede (servidor fora do ar, ou certificado próprio que mudou), o app avisa que está mostrando a **cópia guardada** e oferece **"Abrir direto do servidor"**, onde o navegador mostra o próprio erro ou o aviso para aceitar o certificado. Antes a cópia guardada escondia esse aviso.
+- A transcrição dizia que o modelo **"não está instalado"** quando, na verdade, não conseguia falar com o servidor; agora diz isso.
+
 ## Unreleased (site: honestidade e leitura)
 
 ### Added

@@ -45,6 +45,9 @@ export class AgoraWorkspaceView extends ReactiveComponent {
     #sheet = false;                 //the list of all windows is open
     #renaming = null;
     #virtual = new Map();           //virtual panel id -> the real panel it hangs from (rebuilt on every paint)
+    #tabScroll = new Map();         //panelId -> scrollLeft of its tab strip (a repaint rebuilds the strip; the place is kept)
+    #tabShown = new Map();          //panelId -> the active tab last scrolled into view (a newly active tab is brought into view once)
+    #tabsObserver = null;           //watches every tab strip's size, for the "+N" count
 
     //How a new browser window is opened (tests replace it)
     openWindow = (...args) => window.open(...args);
@@ -80,6 +83,9 @@ export class AgoraWorkspaceView extends ReactiveComponent {
         this.#detached.clear();
         this.#elements.forEach((entry, id) => { entry.element?.dispose?.(); this.#workspace?.bus.detach(id); });
         this.#elements.clear();
+        this.#tabsObserver?.disconnect();
+        this.#tabScroll.clear();
+        this.#tabShown.clear();
     }
 
     get selectedId() { return this.#selected; }
@@ -168,6 +174,7 @@ export class AgoraWorkspaceView extends ReactiveComponent {
         root.replaceChildren(this.#compact ? this.#buildCompact(tree) : tree ? this.#buildNode(tree) : this.#emptyState());
         for (const [id, detached] of this.#detached) if (!this.#personal.has(id)) detached.frame?.setTitle(workspace.instance(id)?.label ?? '');
 
+        this.#fitTabStrips(root);
         this.#paintBadges();
         if (this.#refocus) { root.querySelector(`[data-split="${this.#refocus}"]`)?.focus(); this.#refocus = null; }
     }
@@ -301,9 +308,22 @@ export class AgoraWorkspaceView extends ReactiveComponent {
                 : readOnly ? null : h('button', { class: 'close', type: 'button', 'aria-label': `Fechar ${record.label}`, onClick: () => workspace.removeInstance(record.id) }, '×'),
         ));
 
-        const bar = h('div', { class: 'tabbar', onPointerdown: event => { if (!event.target.closest('.tab, button')) this.#beginDrag(event, active); } },
-            h('div', { class: 'tabs', role: 'tablist' }, tabs));
-        bar.append(h('button', { type: 'button', 'aria-label': 'Mais ações do painel', 'aria-haspopup': 'menu', onClick: () => this.#toggleMenu(bar, active) }, '⋯'));
+        //More tabs than fit: the strip scrolls (wheel or trackpad), its edges fade, "+N" counts the tabs out of sight, and
+        //the ⋯ menu lists them all
+        const list = { records, active, select };
+        const strip = h('div', {
+            class: 'tabs', role: 'tablist', 'data-panel': node.id,
+            onScroll: () => { this.#tabScroll.set(node.id, strip.scrollLeft); this.#paintOverflow(bar); },
+            onWheel: event => {
+                if (strip.scrollWidth <= strip.clientWidth || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return;
+                event.preventDefault();
+                strip.scrollLeft += event.deltaY;
+            },
+        }, tabs);
+        const bar = h('div', { class: 'tabbar', onPointerdown: event => { if (!event.target.closest('.tab, button')) this.#beginDrag(event, active); } }, strip);
+        bar.append(
+            h('button', { type: 'button', class: 'more-tabs', hidden: true, 'aria-haspopup': 'menu', onClick: () => this.#toggleMenu(bar, active, list) }),
+            h('button', { type: 'button', class: 'panel-menu', 'aria-label': 'Mais ações do painel', 'aria-haspopup': 'menu', onClick: () => this.#toggleMenu(bar, active, list) }, '⋯'));
         panel.append(bar);
 
         for (const record of records) {
@@ -327,12 +347,65 @@ export class AgoraWorkspaceView extends ReactiveComponent {
         queueMicrotask(() => this.rootNode.querySelector(`.tab[data-id="${next}"] button.label`)?.focus());
     }
 
-    #toggleMenu(bar, instanceId) {
+    //Keeps each tab strip where the person left it, brings a newly active tab into view, and counts what is out of sight
+    #fitTabStrips(root) {
+        this.#tabsObserver ??= new ResizeObserver(entries => entries.forEach(entry => { const bar = entry.target.closest('.tabbar'); if (bar) this.#paintOverflow(bar); }));
+        this.#tabsObserver.disconnect();
+        for (const strip of root.querySelectorAll('.tabs[data-panel]')) {
+            const panelId = strip.dataset.panel;
+            strip.scrollLeft = this.#tabScroll.get(panelId) ?? 0;
+            const bar = strip.closest('.tabbar');
+            this.#paintOverflow(bar);                          //first: showing "+N" narrows the strip
+            const active = strip.querySelector('[role="tab"][aria-selected="true"]')?.closest('.tab');
+            if (active && this.#tabShown.get(panelId) !== active.dataset.id) {
+                this.#tabShown.set(panelId, active.dataset.id);
+                this.#scrollTabIntoView(strip, active);
+                this.#paintOverflow(bar);
+                this.#scrollTabIntoView(strip, active);            //"+N" may have changed width ("+9" → "+10")
+            }
+            this.#paintOverflow(bar);
+            this.#tabsObserver.observe(strip);
+        }
+    }
+
+    #scrollTabIntoView(strip, tab) {
+        const s = strip.getBoundingClientRect(), t = tab.getBoundingClientRect();
+        if (t.left < s.left) strip.scrollLeft -= s.left - t.left;
+        else if (t.right > s.right) strip.scrollLeft += t.right - s.right;
+        this.#tabScroll.set(strip.dataset.panel, strip.scrollLeft);
+    }
+
+    //"+N" = tabs not fully visible; the faded edges say on which side there is more
+    #paintOverflow(bar) {
+        const strip = bar?.querySelector('.tabs');
+        const more = bar?.querySelector('.more-tabs');
+        if (!strip || !more) return;
+        const s = strip.getBoundingClientRect();
+        const hidden = [...strip.querySelectorAll('.tab')].filter(tab => { const t = tab.getBoundingClientRect(); return t.left < s.left - 1 || t.right > s.right + 1; }).length;
+        more.hidden = hidden === 0;
+        more.textContent = `+${hidden}`;
+        more.setAttribute('aria-label', `Mais ${hidden} aba${hidden === 1 ? '' : 's'} fora de vista: ver todas`);
+        more.title = more.getAttribute('aria-label');
+        strip.classList.toggle('more-left', strip.scrollLeft > 1);
+        strip.classList.toggle('more-right', strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1);
+    }
+
+    //list: { records, active, select } — the panel's tabs, listed first so that every tab can be reached even when
+    //the strip cannot show them all
+    #toggleMenu(bar, instanceId, list = null) {
         const existing = bar.querySelector('.menu');
         if (existing) { existing.remove(); return; }
         const panelId = this.#workspace.layout.findPanelOf(instanceId);
         const close = () => menu.remove();
         const item = (label, action) => h('button', { type: 'button', role: 'menuitem', onClick: () => { close(); action(); } }, label);
+        const tabItems = list && list.records.length > 1 ? [
+            h('div', { class: 'menu-heading', role: 'presentation' }, `Abas deste painel (${list.records.length})`),
+            ...list.records.map(record => h('button', {
+                type: 'button', role: 'menuitemradio', class: 'menu-tab', 'data-id': record.id, 'aria-checked': String(record.id === list.active),
+                onClick: () => { close(); list.select(record.id); },
+            }, record.label)),
+            h('hr', { role: 'separator' }),
+        ] : [];
         const detach = this.#detached.has(instanceId)
             ? [item('Reacoplar ao painel', () => this.dock(instanceId))]
             : [item('Destacar em janela flutuante', () => this.float(instanceId)), item('Destacar em outra janela do navegador', () => this.popout(instanceId)),
@@ -344,9 +417,9 @@ export class AgoraWorkspaceView extends ReactiveComponent {
                 ? [item('Deixar só para mim (sai da tela dos outros)', () => this.dispatchEvent(new CustomEvent('make-private', { detail: { id: instanceId }, bubbles: true, composed: true })))] : []),
             item('Fechar componente', () => this.#workspace.removeInstance(instanceId)),
         ];
-        const menu = h('div', { class: 'menu', role: 'menu', onKeydown: event => { if (event.key === 'Escape') { close(); bar.querySelector('button[aria-haspopup]').focus(); } } }, ...detach, ...structure);
+        const menu = h('div', { class: 'menu', role: 'menu', onKeydown: event => { if (event.key === 'Escape') { close(); bar.querySelector('.panel-menu').focus(); } } }, ...tabItems, ...detach, ...structure);
         bar.append(menu);
-        menu.querySelector('button').focus();
+        (menu.querySelector('.menu-tab[aria-checked="true"]') ?? menu.querySelector('button')).focus();
     }
 
     // ---- instances ----

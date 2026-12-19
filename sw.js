@@ -62,6 +62,9 @@ self.addEventListener('fetch', evento => {
     const url = new URL(requisicao.url);
     if (requisicao.method !== 'GET' || url.origin !== self.location.origin) return;
     if (url.pathname.includes('/api/') || url.pathname.includes('/agora-sync/')) return;             // dados: o app decide
+    // ?direto=1 (core/offline/server_check.js): o app pediu para ir direto ao servidor, sem a cópia guardada como reserva,
+    // para o navegador mostrar o próprio erro ou o aviso de certificado (um certificado próprio que mudou, por exemplo)
+    if (requisicao.mode === 'navigate' && url.searchParams.has('direto')) return;
 
     evento.respondWith((async () => {
         const cache = await cacheAtual();

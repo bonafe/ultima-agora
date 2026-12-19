@@ -31,7 +31,16 @@
             const syncHttp = params.get('sync');
             const sync = syncHttp ? { http: syncHttp, url: syncHttp.replace(/^http/, 'ws') } : null;
             const host = await DevHost.create({ sync, role: params.get('role'), name: params.get('name') });
-            await document.querySelector('agora-shell').init({ host, registry });
+            const shell = document.querySelector('agora-shell');
+            await shell.init({ host, registry });
+
+            //The offline shell answers from its cache when the server does not: say so when there IS a network, with a
+            //way to reach the server directly (where the browser can show its error or certificate page)
+            const { checkServer, directUrl, dropDirectParam } = await import('./core/offline/server_check.js');
+            dropDirectParam();
+            if (await checkServer() === 'unreachable') shell.notify(
+                'O servidor deste endereço não respondeu: você está vendo a cópia do app guardada neste navegador. Se o servidor usa certificado próprio e ele mudou, abra direto para aceitar o novo certificado.',
+                'warning', { label: 'Abrir direto do servidor', onClick: () => { location.href = directUrl(); } });
         } catch (error) {
             console.error(error);
             fatal(error.message);

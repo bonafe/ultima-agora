@@ -21,6 +21,7 @@ import { createInterpreter } from '../../voice/interpreters/select.js';
 import { createCommandRegistry } from '../../core/commands/catalog.js';
 import { loadTheme } from '../settings/agora-settings.js';
 import { CallMemory, resumeMediaOnGesture } from '../call/call_memory.js';
+import { workspaceFileName } from '../../core/workspace/workspace_file.js';
 
 const STATUS_TEXT = { synced: 'Salvo', saving: 'Salvando…', error: 'Erro', offline: 'Offline (salvo aqui)', connecting: 'Conectando…' };
 const ROLE_TEXT = { owner: 'Dono', editor: 'Editor', participant: 'Participante', viewer: 'Somente leitura' };
@@ -106,6 +107,32 @@ export class AgoraShell extends ReactiveComponent {
             if (!this.#meta) return;
             await this.#host.archive(this.#meta.id);
             location.hash = '';
+        });
+        //The workspace as a file that stays with the person (fundamentos-de-arquitetura §3): it survives cleared browser
+        //storage and a server that went away, and opens elsewhere as a new workspace
+        const canFile = typeof this.#host.exportWorkspace === 'function' && typeof this.#host.importWorkspace === 'function';
+        this.#$('#export').hidden = this.#$('#import').hidden = !canFile;
+        on('#export', 'click', async () => {
+            if (!this.#meta) return;
+            try {
+                const file = await this.#host.exportWorkspace(this.#meta.id);
+                const link = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(file, null, 1)], { type: 'application/json' })), download: workspaceFileName(file.workspace.title) });
+                document.body.append(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+                this.notify(`Workspace exportado. O arquivo não inclui: ${file.notIncluded.map(n => n.what).join(', ')}.`, 'info');
+            } catch (error) { this.notify(`Não foi possível exportar: ${error.message}`); }
+        });
+        on('#import', 'click', () => this.#$('#import-file').click());
+        on('#import-file', 'change', async event => {
+            const input = event.target;
+            const chosen = input.files?.[0];
+            input.value = '';
+            if (!chosen) return;
+            try {
+                const meta = await this.#host.importWorkspace(await chosen.text());
+                location.hash = hashFor(meta.id);
+                this.notify(`"${meta.title}" importado como um novo workspace.`, 'info');
+            } catch (error) { this.notify(`Não foi possível importar: ${error.message}`); }
         });
         on('#workspaces', 'change', event => { location.hash = hashFor(event.target.value); });
         on('#title', 'change', async event => {
@@ -244,7 +271,7 @@ export class AgoraShell extends ReactiveComponent {
         const applyRole = () => {
             this.#$('agora-palette').canAdd = workspace.canCompose;
             this.#$('#title').disabled = !workspace.canCompose;
-            for (const button of ['#new', '#duplicate', '#archive']) this.#$(button).disabled = false;
+            for (const button of ['#new', '#duplicate', '#archive', '#export', '#import']) this.#$(button).disabled = false;
             const role = this.#$('#role');
             role.hidden = workspace.role === 'owner';
             role.textContent = ROLE_TEXT[workspace.role] ?? workspace.role;

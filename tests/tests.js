@@ -578,6 +578,43 @@ test('dev host: catalog creates, renames, lists, archives and duplicates', async
     await host.destroy();
 });
 
+//fundamentos-de-arquitetura §3 / A13: the workspace must outlive the browser's storage and the server that served it
+test('dev host: a workspace exported to a file opens in another profile as a new workspace, with its notes and layout', async () => {
+    const { parseWorkspaceFile, WORKSPACE_FORMAT } = await import('../core/workspace/workspace_file.js');
+    const registry = new ComponentRegistry();
+    await registerCoreComponents(registry);
+    const mine = newHost(), other = newHost();
+    const meta = await mine.create('Investigação');
+    const doc = await mine.store.open(meta.id);
+    const workspace = new Workspace({ doc, registry, user: { id: 'urn:user:t' } });
+    const notes = workspace.addInstance('ultima-notes', { label: 'Minhas notas' });
+    doc.text(['content', notes, 'text']).setText('olá, mundo');
+    doc.set('meta.title', 'Investigação');
+
+    const file = await mine.exportWorkspace(meta.id);
+    const text = JSON.stringify(file);
+    const plain = JSON.parse(text);                                       // readable as plain JSON, without the app
+    assert(plain.format === WORKSPACE_FORMAT && plain.version === 1 && plain.workspace.title === 'Investigação', 'manifest');
+    assert(plain.document.instances[notes].type === 'ultima-notes' && plain.document.content[notes].text === 'olá, mundo', 'the content itself, not a reference to the server');
+    assert(plain.notIncluded.some(n => n.what === 'chat') && plain.notIncluded.some(n => /refer/.test(n.why)), 'says what is not in the file');
+
+    const copy = await other.importWorkspace(text);                      // another profile: another IndexedDB
+    assert(copy.id !== meta.id && copy.title === 'Investigação');
+    const opened = await other.store.open(copy.id);
+    assert(opened.get(['instances', notes, 'type']) === 'ultima-notes' && opened.text(['content', notes, 'text']).getText() === 'olá, mundo', 'notes come back');
+    assert(JSON.stringify(opened.get('layout')) === JSON.stringify(doc.get('layout')), 'and the layout');
+    const again = await other.importWorkspace(text);
+    assert(again.id !== copy.id, 'importing twice makes two workspaces, never overwrites');
+
+    for (const [bad, why] of [['não é json', /JSON/], ['{"format":"outro"}', /não é um workspace/], [JSON.stringify({ ...plain, version: 99 }), /versão 99.*Atualize/], [JSON.stringify({ ...plain, document: null }), /conteúdo/]]) {
+        try { parseWorkspaceFile(bad); throw new Error('accepted'); } catch (error) { assert(why.test(error.message), error.message); }
+    }
+    //the smallest valid version-1 file, as written by hand from docs/formato-workspace.md
+    const handmade = await other.importWorkspace(JSON.stringify({ format: WORKSPACE_FORMAT, version: 1, workspace: { title: 'À mão' }, document: { meta: { title: 'À mão' } } }));
+    assert(handmade.title === 'À mão' && (await other.store.open(handmade.id)).get('meta.title') === 'À mão');
+    await mine.destroy(); await other.destroy();
+});
+
 test('dev host: works fully in memory when IndexedDB is unavailable', async () => {
     const host = new DevHost({ backend: new MemoryBackend() });
     assert(host.persistent === false);
@@ -2762,6 +2799,7 @@ const newCall = () => {
     const states = new Map();                // clientId -> local presence state
     const people = new Map();                // clientId -> { notify, deliver }
     let nextId = 100;
+    let syncUp = true;                       // false = the sync server is down: no presence, no signalling (direct media is not touched)
     const join = (name, { canPublish = true, media = syntheticMedia() } = {}) => {
         const clientId = nextId++;
         const user = { id: `u${clientId}`, name };
@@ -2769,13 +2807,13 @@ const newCall = () => {
         const presence = {
             get local() { return states.get(clientId) ?? {}; },
             setLocal(patch) { states.set(clientId, { ...(states.get(clientId) ?? {}), ...patch }); for (const other of people.values()) other.notify(); },
-            peers: () => [...states].filter(([id]) => id !== clientId).map(([id, state]) => ({ clientId: id, ...state })),
+            peers: () => syncUp ? [...states].filter(([id]) => id !== clientId).map(([id, state]) => ({ clientId: id, ...state })) : [],
             onPeers: fn => { listeners.add(fn); return () => listeners.delete(fn); },
         };
         const signalListeners = new Set();
         const signaling = {
             clientId,
-            send: (to, data) => { queueMicrotask(() => people.get(to)?.deliver({ type: 'signal', from: clientId, user, data })); return people.has(to); },
+            send: (to, data) => { if (!syncUp) return false; queueMicrotask(() => people.get(to)?.deliver({ type: 'signal', from: clientId, user, data })); return people.has(to); },
             onSignal: fn => { signalListeners.add(fn); return () => signalListeners.delete(fn); },
         };
         people.set(clientId, { notify: () => listeners.forEach(fn => fn()), deliver: event => signalListeners.forEach(fn => fn(event)) });
@@ -2783,7 +2821,8 @@ const newCall = () => {
         const room = new MeshProvider({ mediaDevices: media }).connect({ roomId: 'call', signaling, presence, me: user, canPublish: () => canPublish });
         return { room, media, user, clientId, leaveNetwork: () => { states.delete(clientId); people.delete(clientId); for (const other of people.values()) other.notify(); } };
     };
-    return { join };
+    const setSync = up => { syncUp = up; for (const other of people.values()) other.notify(); };
+    return { join, setSync };
 };
 const untilTrue = async (condition, ms = 8000) => { const end = performance.now() + ms; while (performance.now() < end) { if (await condition()) return true; await wait(40); } return false; };
 const playing = stream => new Promise(resolve => {
@@ -2840,6 +2879,37 @@ test('conference: turning the mic or camera off stops the capture and tells the 
     await ana.room.setCam(true);
     assert(await untilTrue(async () => remote(bia.room, ana.clientId).cam === true && await playing(remote(bia.room, ana.clientId).stream)), 'the camera comes back on the same connection');
     ana.room.destroy(); bia.room.destroy();
+});
+
+//Bug: the sync server going down emptied the presence, and 5 s later every direct connection was closed, although the
+//media never went through the server (fundamentos-de-arquitetura, A06)
+test('conference: the call goes on while the sync server is down, and a person whose connection drops meanwhile leaves', async () => {
+    const call = newCall();
+    const ana = call.join('Ana'), bia = call.join('Bia');
+    const left = [];
+    ana.room.on('participant-left', () => left.push('bia'));
+    await ana.room.join({ mic: true, cam: true });
+    await bia.room.join({ mic: true, cam: true });
+    assert(await untilTrue(() => remote(ana.room, bia.clientId)?.stream?.getTracks().length === 2 && remote(bia.room, ana.clientId)?.stream?.getTracks().length === 2), 'connected');
+    assert(await untilTrue(() => remote(ana.room, bia.clientId) && !remote(ana.room, bia.clientId).away), 'present');
+
+    call.setSync(false);
+    await wait(6000);                                        // longer than the grace period for someone missing from presence
+    const seen = remote(ana.room, bia.clientId);
+    assert(seen && seen.away && seen.cam && seen.mic, `Ana still has Bia, as last seen: ${JSON.stringify(seen && { away: seen.away, cam: seen.cam })}`);
+    assert(remote(bia.room, ana.clientId)?.away, 'and Bia has Ana');
+    assert(await playing(seen.stream), `the video still arrives (${playing.last})`);
+    assert(!left.length, 'nobody was announced as gone');
+
+    call.setSync(true);
+    assert(await untilTrue(() => remote(ana.room, bia.clientId) && !remote(ana.room, bia.clientId).away), 'back in the presence: no longer away');
+
+    call.setSync(false);
+    await wait(200);
+    bia.room.destroy();                                      // Bia closes the tab while there is no server to say so
+    assert(await untilTrue(() => !remote(ana.room, bia.clientId), 30000), 'her connection is gone: Ana no longer lists her');
+    assert(left.length === 1, `participant-left once: ${left.length}`);
+    ana.room.destroy();
 });
 
 test('conference: three people connect in a full mesh', async () => {

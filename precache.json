@@ -1,5 +1,5 @@
 {
- "version": "dcf0c9bbc496925c",
+ "version": "04b5948cb0c0b164",
  "files": [
   "./",
   "adapters/dev/dev_host.js",
@@ -75,6 +75,7 @@
   "core/workspace/layout.js",
   "core/workspace/templates.js",
   "core/workspace/workspace.js",
+  "core/workspace/workspace_file.js",
   "hospedar.html",
   "index.html",
   "recording/call_recorder.js",

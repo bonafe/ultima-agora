@@ -8,6 +8,7 @@ import { IndexedDbBackend, MemoryBackend } from '../../collaboration/providers/i
 import { YjsStateStore } from '../../collaboration/providers/yjs_store.js';
 import { colorFor } from '../../collaboration/presence/presence.js';
 import { uuid } from '../../core/ids.js';
+import { toWorkspaceFile, parseWorkspaceFile } from '../../core/workspace/workspace_file.js';
 
 const IDENTITY_KEY = 'agora.dev.identity';
 
@@ -145,6 +146,22 @@ export class DevHost {
         const doc = await this.openDocument(source);
         const copy = await this.create(`${source.title} (cópia)`);
         await this.store.importSnapshot(copy.id, { ...doc.snapshot(), meta: { ...(doc.get('meta') ?? {}), title: copy.title } });
+        return copy;
+    }
+
+    //The workspace as a file the person keeps (core/workspace/workspace_file.js): readable without this app or its server
+    async exportWorkspace(id) {
+        const meta = await this.#backend.getWorkspace(id);
+        if (!meta) throw new Error(`Unknown workspace "${id}"`);
+        const doc = await this.openDocument(meta);
+        return toWorkspaceFile({ meta: { ...meta, title: doc.get('meta')?.title ?? meta.title }, snapshot: doc.snapshot() });
+    }
+
+    //A file exported here or elsewhere becomes a NEW workspace of this person (a copy: never overwrites one with the same id)
+    async importWorkspace(text) {
+        const { title, snapshot } = parseWorkspaceFile(text);
+        const copy = await this.create(title);
+        await this.store.importSnapshot(copy.id, { ...snapshot, meta: { ...(snapshot.meta ?? {}), title } });
         return copy;
     }
 

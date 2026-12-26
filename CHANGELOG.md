@@ -5,6 +5,8 @@ Follows [Semantic Versioning](https://semver.org/). Below 1.0.0, minor versions 
 ## Unreleased (servidor fora de alcance)
 
 ### Added
+- **Exportar e Importar** workspace: o workspace vira um arquivo `.agora.json` (JSON legível, formato versionado em `docs/formato-workspace.md`) que fica com a pessoa e abre em outro navegador ou outra instalação como um novo workspace. O arquivo diz o que não inclui (chat, transcrição, gravações, dados de domínio).
+- **A chamada continua se o servidor de sincronização cair**: quem já estava conectado diretamente segue na chamada (com o último estado conhecido de microfone e câmera) e só sai se a conexão direta também cair.
 - **De volta à chamada depois de recarregar**: se a página recarregar durante uma chamada (ou o navegador do celular descartar a aba em segundo plano), o app volta sozinho para a chamada, com microfone e câmera como estavam, e avisa, com um botão para sair. Só na mesma aba e até 10 minutos depois; sair da chamada ou abrir outro workspace esquece.
 - Com mais abas do que cabem no painel: um contador **+N** mostra quantas estão fora de vista, as bordas esmaecem do lado onde há mais, a **roda do mouse** rola a barra para o lado, e o menu **⋯** lista **todas as abas** do painel no topo.
 

@@ -11,6 +11,8 @@ import { ConferenceRoom, ConferenceError } from '../conference_provider.js';
 import { VoiceMeter } from './voice_meter.js';
 
 const GRACE_MS = 5000;           // a peer missing from presence (e.g. a sync-server hiccup) keeps its connection this long
+                                 // ...unless the direct connection is up: then it lasts as long as the connection does (the
+                                 // sync server going down must not end a call whose media never went through it)
 const RETRY_MS = 1000;
 const DISCONNECTED_MS = 8000;    // 'disconnected' often heals by itself; after this long, start over
 const CONSTRAINTS = {
@@ -53,7 +55,7 @@ class MeshRoom extends ConferenceRoom {
     #tracks = { audio: null, video: null };
     #acquiring = new Set();
     #cameraStream = null;
-    #peers = new Map();            // clientId -> { clientId, user, pc, gen, initiator, stream, queue, senders, graceTimer, stateTimer }
+    #peers = new Map();            // clientId -> { clientId, user, pc, gen, initiator, stream, queue, senders, graceTimer, stateTimer, last, away }
     #roster = new Set();           // clientIds seen in the call, to emit joined/left
     #speaking = false;
     #transcribing = false;
@@ -112,9 +114,17 @@ class MeshRoom extends ConferenceRoom {
             if (video && this.#cameraStream?.getVideoTracks()[0] !== video) this.#cameraStream = new MediaStream([video]);
             result.push({ clientId: this.#myId, user: this.#o.presence.local.user ?? this.#o.me, self: true, mic: !!this.#tracks.audio, cam: !!video, speaking: this.#speaking, transcribing: this.#transcribing, recording: this.#recording, stream: video ? this.#cameraStream : null });
         }
+        const listed = new Set();
         for (const peer of this.#inCall()) {
             const c = peer.conference;
+            listed.add(peer.clientId);
             result.push({ clientId: peer.clientId, user: peer.user, self: false, mic: !!c.mic, cam: !!c.cam, speaking: !!c.speaking, transcribing: !!c.transcribing, recording: !!c.recording, stream: this.#peers.get(peer.clientId)?.stream ?? null });
+        }
+        //Out of the presence but still connected directly (the sync server is down): as last seen, not speaking, `away`
+        for (const peer of this.#peers.values()) {
+            if (listed.has(peer.clientId) || !peer.away) continue;
+            const c = peer.last?.conference ?? {};
+            result.push({ clientId: peer.clientId, user: peer.user, self: false, mic: !!c.mic, cam: !!c.cam, speaking: false, transcribing: !!c.transcribing, recording: !!c.recording, stream: peer.stream, away: true });
         }
         return result;
     }
@@ -203,19 +213,26 @@ class MeshRoom extends ConferenceRoom {
     // ---- who should be connected ----
 
     #reconcile() {
+        const everyone = new Set(this.#o.presence.peers().map(p => p.clientId));
         const present = new Map(this.#inCall().map(p => [p.clientId, p]));
+        //Vanished from the presence (not "left the call": then they would still be in it, without `conference`) while the
+        //direct connection is up: still in the call, as far as this browser can tell
+        const away = id => !everyone.has(id) && this.#peers.get(id)?.pc.connectionState === 'connected';
         for (const [id, p] of present) if (!this.#roster.has(id)) this._emit('participant-joined', { clientId: id, user: p.user });
-        for (const id of this.#roster) if (!present.has(id)) this._emit('participant-left', { clientId: id });
-        this.#roster = new Set(present.keys());
+        for (const id of this.#roster) if (!present.has(id) && !(this.#joined && away(id))) this._emit('participant-left', { clientId: id });
+        this.#roster = new Set([...present.keys(), ...(this.#joined ? [...this.#peers.keys()].filter(away) : [])]);
 
         if (this.#joined) {
             for (const [id, p] of present) {
                 const peer = this.#peers.get(id);
-                if (peer) { clearTimeout(peer.graceTimer); peer.graceTimer = null; peer.user = p.user; }
+                if (peer) { clearTimeout(peer.graceTimer); peer.graceTimer = null; peer.user = p.user; peer.last = p; peer.away = false; }
                 else if (this.#myId < id) this.#startPeer(id, p.user);
             }
             for (const [id, peer] of this.#peers) {
-                if (!present.has(id) && !peer.graceTimer) peer.graceTimer = setTimeout(() => { this.#closePeer(id); this._changed(); }, GRACE_MS);
+                if (present.has(id)) continue;
+                if (away(id)) { clearTimeout(peer.graceTimer); peer.graceTimer = null; peer.away = true; continue; }
+                peer.away = false;
+                if (!peer.graceTimer) peer.graceTimer = setTimeout(() => { this.#closePeer(id); this._changed(); }, GRACE_MS);
             }
         }
         this._changed();
@@ -227,7 +244,8 @@ class MeshRoom extends ConferenceRoom {
 
     #newPeer(clientId, user, initiator, gen) {
         const pc = new this.#o.RTCPeerConnection({ iceServers: this.#iceServers });
-        const peer = { clientId, user, pc, gen, initiator, stream: new MediaStream(), queue: Promise.resolve(), senders: {}, graceTimer: null, stateTimer: null };
+        const last = this.#o.presence.peers().find(p => p.clientId === clientId) ?? null;
+        const peer = { clientId, user, pc, gen, initiator, stream: new MediaStream(), queue: Promise.resolve(), senders: {}, graceTimer: null, stateTimer: null, last, away: false };
         this.#peers.set(clientId, peer);
 
         pc.onicecandidate = event => { if (event.candidate) this.#send(clientId, { kind: 'candidate', gen, candidate: event.candidate.toJSON() }); };
@@ -238,6 +256,15 @@ class MeshRoom extends ConferenceRoom {
         };
         pc.onconnectionstatechange = () => {
             clearTimeout(peer.stateTimer);
+            //Kept only because the connection was up (the sync server is down): without signalling it cannot be rebuilt,
+            //so when it goes (or does not heal in time), so does the person
+            if (peer.away) {
+                const drop = () => { if (this.#peers.get(clientId) === peer) { this.#closePeer(clientId); this.#reconcile(); } };
+                if (pc.connectionState === 'failed' || pc.connectionState === 'closed') drop();
+                else if (pc.connectionState === 'disconnected') peer.stateTimer = setTimeout(drop, DISCONNECTED_MS);
+                this._changed();
+                return;
+            }
             if (pc.connectionState === 'failed') this.#restart(peer);
             else if (pc.connectionState === 'disconnected') peer.stateTimer = setTimeout(() => this.#restart(peer), DISCONNECTED_MS);
             this._changed();

@@ -39,7 +39,7 @@ O Ultima Agora é uma camada sobre o UltimaJS. Seu elemento central é o **works
 - Um componente declara um **manifesto**: portas de entrada e saída tipadas, ações, configuração e capabilities.
 - O Agora conecta as instâncias por um **barramento tipado**, conexões automáticas ou explícitas, e ações que podem criar novos componentes.
 - O documento do workspace guarda **composição, layout, conexões, configuração e conteúdo colaborativo**. Os **dados de domínio ficam fora dele**, na API da aplicação. O documento guarda apenas **referências** a eles.
-- O estado colaborativo passa por uma interface própria (`StateStore`), que o Yjs implementa. A conferência passa por outra (`ConferenceProvider`), que o LiveKit implementa.
+- O estado colaborativo passa por uma interface própria (`StateStore`), que o Yjs implementa. A conferência passa por outra (`ConferenceProvider`), que hoje o `MeshProvider` implementa (WebRTC nativo em malha, sinalização pelo `agora-sync`, D-36); o LiveKit (SFU) é a opção prevista para grupos maiores, pelo mesmo contrato.
 - A aplicação funciona **local-first**: IndexedDB no navegador, depois sincronização com o servidor.
 - Os agentes são componentes com **contexto estruturado** e **ferramentas** que operam o workspace como um participante, sob a mesma política de acesso dos humanos.
 
@@ -49,7 +49,7 @@ A proposta original deixa alguns pontos abertos ou ambíguos. A especificação 
 
 1. **Idioma.** Seguindo o UltimaJS, os identificadores, o código e os comentários ficam em inglês. A documentação e os textos de interface ficam em português. Isso é consistente com a regra do Inteligência Aberta ("domínio em português, técnica em inglês"), com uma diferença: as tags dos componentes são técnicas, então ficam em inglês (`ia-graph`, `ultima-notes`).
 2. **O UltimaJS evolui só com o mecanismo genérico de mixins** (retrocompatível, com testes). As capacidades concretas (portas, conteúdo colaborativo, presença) ficam no Agora como mixins, compostas em `AgoraComponent` (ver [03](03-componentes-e-contrato.md); D-02 decidida).
-3. **Sem build.** Como no UltimaJS, os módulos são ES nativos e as bibliotecas de terceiros (Yjs, LiveKit client, tldraw ou alternativa) são **copiadas** para `vendor/`, com versão e hash registrados. Isso tem consequências para a escolha do whiteboard e do editor de notas (D-06, D-07).
+3. **Sem build.** Como no UltimaJS, os módulos são ES nativos e as bibliotecas de terceiros (Yjs, Whisper/transformers.js, ONNX Runtime, uqr; no futuro, o cliente do LiveKit) são **copiadas** para `vendor/`, com versão e hash registrados. Isso tem consequências para a escolha do whiteboard e do editor de notas (D-06, D-07).
 4. **O documento colaborativo guarda referências, não cópias, de dados classificados.** Isso é necessário para respeitar o `policy_engine` e a classificação do Inteligência Aberta, e para a futura federação (ver [10](10-integracao-inteligencia-aberta.md)).
 5. **Workspace ≠ `Space` do Inteligência Aberta.** Um `Space` agrupa artefatos e carrega política, e um workspace é uma composição de UI. O workspace pode apontar para um `Space`.
 6. **Servidor de sincronização separado do Django.** O Django permanece responsável por autenticação e autorização. O tempo real fica num contêiner próprio, que valida tokens emitidos pelo Django (D-05).
